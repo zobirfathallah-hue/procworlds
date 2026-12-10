@@ -19,6 +19,10 @@ Shader "ProcWorlds/Toon"
         _EmissionStrength ("Emission Strength", Float) = 3
         _DetailStrength ("Terrain Detail Strength", Range(0,1)) = 0.6
         _DetailScale ("Terrain Detail Scale", Float) = 0.35
+        _DetailTex ("Painted Detail (R cliff, G ground, B lichen)", 2D) = "gray" {}
+        _CliffScale ("Cliff Texture Scale", Float) = 0.07
+        _GroundScale ("Ground Texture Scale", Float) = 0.09
+        _TexStrength ("Texture Strength", Range(0,1)) = 0.85
     }
 
     SubShader
@@ -41,7 +45,11 @@ Shader "ProcWorlds/Toon"
             float _EmissionStrength;
             float _DetailStrength;
             float _DetailScale;
+            float _CliffScale;
+            float _GroundScale;
+            float _TexStrength;
         CBUFFER_END
+        TEXTURE2D(_DetailTex); SAMPLER(sampler_DetailTex);
 
         // Globaux définis par Atmosphere.cs
         half4 _PW_ShadowTint;
@@ -123,6 +131,16 @@ Shader "ProcWorlds/Toon"
                 float3 n = normalize(i.normalWS);
                 half3 albedo = _BaseColor.rgb * i.color.rgb;
 
+                // Textures peintes (Poly Haven, CC0) projetées en triplanaire. Échantillonnées hors du branchement
+                // (dérivées valides sur tous les GPU, WebGL compris).
+                float3 tw = pow(abs(n), 4.0); tw /= (tw.x + tw.y + tw.z);
+                float3 P = i.positionWS;
+                float cliff = SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, P.zy * _CliffScale).r * tw.x
+                            + SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, P.xz * _CliffScale).r * tw.y
+                            + SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, P.xy * _CliffScale).r * tw.z;
+                float ground = SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, P.xz * _GroundScale).g;
+                float lichen = SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, (P.xz + P.y) * _GroundScale * 0.6).b;
+
                 if (_Terrain > 0.5)
                 {
                     // Strates horizontales ondulées sur les falaises.
@@ -147,6 +165,11 @@ Shader "ProcWorlds/Toon"
                     // Liseré sombre (terre) juste sous le bord du dessus.
                     float lip = smoothstep(thr - _TopBlend - 0.18, thr - _TopBlend, n.y) * (1.0 - topMask);
                     side = lerp(side, side * 0.72, lip * _DetailStrength);
+                    // Falaises : couches de roche peintes, teintées par la palette du biome.
+                    side *= lerp(1.0, 0.45 + cliff * 1.1, _TexStrength);
+                    side = lerp(side, side * (0.8 + lichen * 0.45), _TexStrength * 0.5);
+                    // Dessus : mousse/herbe tachetée.
+                    top *= lerp(1.0, 0.7 + ground * 0.6, _TexStrength);
                     albedo = lerp(side, top, topMask) * i.color.rgb;
                 }
 

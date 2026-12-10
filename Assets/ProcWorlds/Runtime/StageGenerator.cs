@@ -241,6 +241,8 @@ namespace ProcWorlds
             terrainMat.SetFloat("_TopBlend", p.topBlend);
             terrainMat.SetFloat("_RampSoftness", p.rampSoftness);
             terrainMat.SetFloat("_EmissionStrength", p.emission);
+            var detail = Resources.Load<Texture2D>("PW_Detail");
+            if (detail != null) terrainMat.SetTexture("_DetailTex", detail);
 
             propMat = Track(new Material(toon) { name = "PW_Props", enableInstancing = true });
             propMat.SetFloat("_Terrain", 0f);

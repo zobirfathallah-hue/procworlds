@@ -60,3 +60,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Textures CC0
+
+`Assets/ProcWorlds/Resources/PW_Detail.png` est dérivée (niveaux de gris, filtre « peinture », assemblage en canaux) de textures [Poly Haven](https://polyhaven.com) sous licence [CC0](https://creativecommons.org/publicdomain/zero/1.0/) :
+- R : [Cliff Side](https://polyhaven.com/a/cliff_side)
+- G : [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock)
+- B : [Lichen Rock](https://polyhaven.com/a/lichen_rock)
