@@ -21,6 +21,8 @@ namespace ProcWorlds
         bool touchUI;
         float fps, fpsT;
         int frames;
+        bool panelOpen;
+        static void ClearErrors() { lock (errors) errors.Clear(); }
         static readonly List<string> errors = new List<string>();
 
         void OnEnable() { Application.logMessageReceived += OnLog; }
@@ -58,6 +60,7 @@ namespace ProcWorlds
             if (generator == null) generator = FindFirstObjectByType<StageGenerator>();
             if (view == null) view = FindFirstObjectByType<ViewController>();
             touchUI = Input.touchSupported || Application.isMobilePlatform;
+            panelOpen = !touchUI;
         }
 
         void Update()
@@ -129,7 +132,7 @@ namespace ProcWorlds
             if (Event.current.type == EventType.Layout) blocked.Clear();
 
             float minSide = Mathf.Min(Screen.width, Screen.height);
-            scale = Mathf.Clamp(minSide / (touchUI ? 420f : 720f), 1f, 4f);
+            scale = Mathf.Clamp(minSide / (touchUI ? 480f : 720f), 1f, 4f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             float W = Screen.width / scale, H = Screen.height / scale;
 
@@ -143,45 +146,54 @@ namespace ProcWorlds
                 return;
             }
 
-            // Panneau biomes
+            // Barre du haut : bouton du panneau + modes de vue (tient sur un téléphone en portrait).
             var themes = generator.themes;
-            float pw = Mathf.Min(W - 16f, touchUI ? 300f : 330f);
-            GUILayout.BeginArea(new Rect(8, 8, pw, H - 16));
-            GUILayout.BeginVertical(box);
-            GUILayout.Label("<b>ProcWorlds</b>  ·  mondes procéduraux", new GUIStyle(label) { richText = true });
-            int perRow = 3;
-            for (int i = 0; i < themes.Length; i += perRow)
-            {
-                GUILayout.BeginHorizontal();
-                for (int j = i; j < Mathf.Min(themes.Length, i + perRow); j++)
-                    if (GUILayout.Button(themes[j].displayName, j == generator.themeIndex ? btnOn : btn)) generator.SetTheme(j);
-                GUILayout.EndHorizontal();
-            }
-            if (GUILayout.Button("Nouvelle graine", btn)) generator.NewSeed();
-            GUILayout.Label(generator.LastStats + $" · {fps:0} img/s", small);
-            GUILayout.EndVertical();
-            if (Event.current.type == EventType.Repaint)
-            {
-                var last = GUILayoutUtility.GetLastRect();
-                blocked.Add(new Rect(8 * scale, 8 * scale, pw * scale, (last.yMax + 2) * scale));
-            }
-            GUILayout.EndArea();
-
-            // Modes de vue
+            float pw = Mathf.Min(W - 16f, 360f);
+            var bar = Block(new Rect(8, 8, pw, 44));
+            GUI.DrawTexture(bar, bg);
+            float bw = (pw - 14) / 4f;
+            if (GUI.Button(new Rect(bar.x + 4, bar.y + 5, bw, 34), panelOpen ? "Fermer" : "Mondes", panelOpen ? btnOn : btn)) panelOpen = !panelOpen;
             if (view != null)
             {
-                float mw = touchUI ? 230f : 260f;
-                var r = Block(new Rect(W - mw - 8, 8, mw, 44));
-                GUI.DrawTexture(r, bg);
                 string[] names = { "Orbite", "Marche", "Vol" };
-                float bw = (mw - 12) / 3f;
                 for (int i = 0; i < 3; i++)
                 {
                     bool on = (int)view.mode == i;
-                    if (GUI.Button(new Rect(r.x + 4 + i * (bw + 2), r.y + 5, bw, 34), names[i], on ? btnOn : btn))
+                    if (GUI.Button(new Rect(bar.x + 6 + (i + 1) * (bw + 1.3f), bar.y + 5, bw, 34), names[i], on ? btnOn : btn))
                         view.SetMode((ViewController.Mode)i);
                 }
+            }
 
+            if (panelOpen)
+            {
+                GUILayout.BeginArea(new Rect(8, 56, pw, H - 64));
+                GUILayout.BeginVertical(box);
+                int perRow = pw < 330f ? 2 : 3;
+                for (int i = 0; i < themes.Length; i += perRow)
+                {
+                    GUILayout.BeginHorizontal();
+                    for (int j = i; j < Mathf.Min(themes.Length, i + perRow); j++)
+                        if (GUILayout.Button(themes[j].displayName, j == generator.themeIndex ? btnOn : btn)) { ClearErrors(); generator.SetTheme(j); }
+                    GUILayout.EndHorizontal();
+                }
+                if (GUILayout.Button("Nouvelle graine", btn)) { ClearErrors(); generator.NewSeed(); }
+                GUILayout.Label(generator.LastStats + $" · {fps:0} img/s", small);
+                GUILayout.EndVertical();
+                if (Event.current.type == EventType.Repaint)
+                {
+                    var last = GUILayoutUtility.GetLastRect();
+                    blocked.Add(new Rect(8 * scale, 56 * scale, pw * scale, (last.yMax + 2) * scale));
+                }
+                GUILayout.EndArea();
+            }
+            else
+            {
+                var st = new GUIStyle(small) { alignment = TextAnchor.UpperLeft };
+                GUI.Label(new Rect(12, 56, pw, 20), generator.Theme.displayName + $" · graine {generator.seed} · {fps:0} img/s", st);
+            }
+
+            if (view != null)
+            {
                 if (touchUI) TouchControls(W, H);
                 else if (showHelp) Help(W, H);
             }

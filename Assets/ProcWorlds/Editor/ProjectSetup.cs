@@ -60,7 +60,7 @@ namespace ProcWorlds.EditorTools
             }
 
             asset.supportsHDR = true;
-            asset.msaaSampleCount = 4;
+            asset.msaaSampleCount = 1; // MSAA + render pass natif = erreurs « Missing resolve surface » sur iPhone (WebGL)
             asset.shadowDistance = 260f;
             asset.shadowCascadeCount = 2;
             asset.mainLightShadowmapResolution = 2048;
@@ -70,6 +70,15 @@ namespace ProcWorlds.EditorTools
             SetBool(so, "m_MainLightShadowsSupported", true);
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(asset);
+
+            foreach (var rd in AssetDatabase.FindAssets("t:UniversalRendererData").Select(g => AssetDatabase.LoadAssetAtPath<UniversalRendererData>(AssetDatabase.GUIDToAssetPath(g))))
+            {
+                if (rd == null) continue;
+                var rso = new SerializedObject(rd);
+                SetBool(rso, "m_UseNativeRenderPass", false);
+                rso.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(rd);
+            }
 
             GraphicsSettings.defaultRenderPipeline = asset;
             int current = QualitySettings.GetQualityLevel();
@@ -137,6 +146,8 @@ namespace ProcWorlds.EditorTools
                 camGo.AddComponent<AudioListener>();
                 var camData = camGo.AddComponent<UniversalAdditionalCameraData>();
                 camData.renderPostProcessing = true;
+                camData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+                cam.allowMSAA = false;
                 camGo.transform.position = new Vector3(0, 80, -150);
 
                 var sun = new GameObject("Sun").AddComponent<Light>();

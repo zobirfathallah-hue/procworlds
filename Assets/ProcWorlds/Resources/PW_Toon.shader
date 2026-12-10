@@ -126,9 +126,13 @@ Shader "ProcWorlds/Toon"
                 if (_Terrain > 0.5)
                 {
                     // Strates horizontales ondulées sur les falaises.
-                    float sy = i.positionWS.y + sin(i.positionWS.x * 0.05) * 2.0 + sin(i.positionWS.z * 0.043) * 2.0;
-                    float band = smoothstep(0.45, 0.55, frac(sy * _StrataScale));
-                    half3 side = lerp(_SideColor.rgb, _StrataColor.rgb, band);
+                    // Strates irrégulières : épaisseur et ondulation variables, contraste modéré.
+                    float warp = VNoise(i.positionWS * 0.03) * 6.0 + VNoise(i.positionWS * 0.11) * 1.5;
+                    float sy = i.positionWS.y + warp;
+                    float layer = frac(sy * _StrataScale);
+                    float band = smoothstep(0.25, 0.6, layer) * smoothstep(1.0, 0.8, layer);
+                    band *= 0.35 + 0.65 * VNoise(float3(i.positionWS.x * 0.02, floor(sy * _StrataScale), i.positionWS.z * 0.02));
+                    half3 side = lerp(_SideColor.rgb, _StrataColor.rgb, band * 0.6);
                     float3 wp = i.positionWS * _DetailScale;
                     float big = Fbm3(wp * 0.12);
                     // Bord du dessus irrégulier : l'herbe/la neige « mord » la falaise de façon organique.
@@ -139,8 +143,7 @@ Shader "ProcWorlds/Toon"
                     half3 top = _TopColor.rgb * (1.0 + (mott - 0.5) * 0.35 * _DetailStrength) * (1.0 + (big - 0.5) * 0.25 * _DetailStrength);
                     // Falaises : coulures verticales et fissures (bruit étiré en Y).
                     float streak = VNoise(float3(wp.x * 2.2, wp.y * 0.25, wp.z * 2.2));
-                    float crack = smoothstep(0.08, 0.0, abs(VNoise(wp * 1.7) - 0.5));
-                    side *= (1.0 - (streak - 0.5) * 0.3 * _DetailStrength) * (1.0 - crack * 0.35 * _DetailStrength);
+                    side *= 1.0 - (streak - 0.5) * 0.22 * _DetailStrength;
                     // Liseré sombre (terre) juste sous le bord du dessus.
                     float lip = smoothstep(thr - _TopBlend - 0.18, thr - _TopBlend, n.y) * (1.0 - topMask);
                     side = lerp(side, side * 0.72, lip * _DetailStrength);
@@ -154,7 +157,8 @@ Shader "ProcWorlds/Toon"
                 float lit = (smoothstep(0.0, _RampSoftness, ndl) * 0.85 + saturate(ndl) * 0.15) * mainLight.shadowAttenuation;
 
                 half3 amb = Ambient(n);
-                half3 shadowCol = amb * _PW_ShadowTint.rgb;
+                // Plancher : une ombre n'est jamais noire (style RoR2 : ombres colorées et lisibles).
+                half3 shadowCol = max(amb * _PW_ShadowTint.rgb, half3(0.32, 0.32, 0.4));
                 half3 litCol = amb * 0.35 + mainLight.color;
                 half3 col = albedo * lerp(shadowCol, litCol, lit);
 
