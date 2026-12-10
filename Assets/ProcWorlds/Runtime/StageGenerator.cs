@@ -142,7 +142,7 @@ namespace ProcWorlds
             CavePass.Spaghetti(Field, t.terrain, noise);
             CavePass.Cellular(Field, t.terrain, heights, seed);
             StructurePass.Build(Field, t.terrain, noise, heights, seed);
-            SkyIslandPass.Build(Field, t.terrain, noise, heights, seed);
+            var islands = SkyIslandPass.Build(Field, t.terrain, noise, heights, seed);
             if (smoothing > 0) for (int k = 0; k < smoothingPasses; k++) Field.Smooth(smoothing);
             Field.CloseBorders();
             long msField = sw.ElapsedMilliseconds;
@@ -166,6 +166,7 @@ namespace ProcWorlds
             var natureRoot = new GameObject("Nature").transform;
             natureRoot.SetParent(root, false);
             placed += ModelScatter.Scatter(t, Field, dry, noise, natureRoot, seed, Application.isMobilePlatform, created);
+            placed += IslandDecor.Place(t, Field, islands, natureRoot, seed, ModelScatter.Begin(created, Application.isMobilePlatform));
 
             Status = $"{t.displayName} : herbe et ambiance…";
             yield return null;

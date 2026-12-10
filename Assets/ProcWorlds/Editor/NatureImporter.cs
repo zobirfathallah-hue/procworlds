@@ -4,12 +4,16 @@ using UnityEngine;
 namespace ProcWorlds.EditorTools
 {
     /// <summary>
-    /// Réglages d'import des modèles CC0 de Resources/Nature : pas d'animation, de caméra ni de lumière,
+    /// Réglages d'import des modèles CC0 de Resources/Nature et Resources/Ruins : pas d'animation, de caméra ni de lumière,
     /// matériaux créés depuis le FBX (leur nom sert à choisir texture et teinte), textures limitées à 512 px.
     /// </summary>
     public class NatureImporter : AssetPostprocessor
     {
-        static bool IsNature(string path) => path.Replace('\\', '/').Contains("/ProcWorlds/Resources/Nature/");
+        static bool IsNature(string path)
+        {
+            path = path.Replace('\\', '/');
+            return path.Contains("/ProcWorlds/Resources/Nature/") || path.Contains("/ProcWorlds/Resources/Ruins/");
+        }
 
         void OnPreprocessModel()
         {

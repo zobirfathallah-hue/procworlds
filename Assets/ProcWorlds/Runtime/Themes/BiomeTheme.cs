@@ -19,9 +19,11 @@ namespace ProcWorlds
         public List<PropRule> props = new List<PropRule>();
         [Tooltip("Modèles 3D (packs CC0 dans Resources/Nature) : arbres, buissons, fleurs, rochers")]
         public List<ModelRule> models = new List<ModelRule>();
+        [Tooltip("Teintes des ruines CC0 posées sur les îles (barkTint = pierre, leafTint = mousse)")]
+        public ModelRule islandRuins = new ModelRule("Ruines des îles", ModelCategory.Ruin, 0f, 4f, 6f);
     }
 
-    public enum ModelCategory { Tree, Bush, Flower, Rock }
+    public enum ModelCategory { Tree, Bush, Flower, Rock, Ruin }
 
     /// <summary>Placement de modèles importés (FBX dans un dossier Resources).</summary>
     [System.Serializable]
@@ -58,6 +60,7 @@ namespace ProcWorlds
                 case ModelCategory.Bush: minSpacing = 2.2f; maxSlope = 32f; break;
                 case ModelCategory.Flower: minSpacing = 0.9f; maxSlope = 30f; break;
                 case ModelCategory.Rock: minSpacing = 3f; maxSlope = 50f; sink = 0.15f; break;
+                case ModelCategory.Ruin: minSpacing = 14f; maxSlope = 14f; sink = 0.04f; break;
             }
         }
         public ModelRule Cluster(float scale, float threshold) { clusterScale = scale; clusterThreshold = threshold; return this; }

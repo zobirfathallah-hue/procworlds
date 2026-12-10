@@ -71,3 +71,5 @@ SOFTWARE.
 ## Modèles CC0
 
 `Assets/ProcWorlds/Resources/Nature/` contient une sélection du pack **Ultimate Stylized Nature** de [Quaternius](https://quaternius.com), sous licence [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) : arbres (normal, pin, bouleau, érable, palmier, mort), buissons, fleurs, plantes et rochers. Les textures ont été réduites à 512 px ; les textures d'écorce ne sont pas incluses (les troncs sont teintés dans le shader).
+
+`Assets/ProcWorlds/Resources/Ruins/` (et `Resources/Nature/Leaf_Texture.png`) provient du pack **Ultimate Modular Ruins** de [Quaternius](https://quaternius.com), sous licence [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) : arches, murs envahis de lierre, colonnes, escaliers, statues (cerf, renard), jarres.

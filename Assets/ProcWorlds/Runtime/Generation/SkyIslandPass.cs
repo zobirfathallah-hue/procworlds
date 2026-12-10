@@ -18,9 +18,13 @@ namespace ProcWorlds
     {
         struct Lobe { public Vector2 off; public float radius, depth; }
 
-        public static void Build(DensityField f, TerrainSettings ts, Noise noise, float[] heights, int seed)
+        /// <summary>Île posée : centre (haut du plateau), rayon, grande île (porte la structure du biome).</summary>
+        public struct IslandInfo { public Vector3 center; public float radius; public bool big; }
+
+        public static List<IslandInfo> Build(DensityField f, TerrainSettings ts, Noise noise, float[] heights, int seed)
         {
-            if (ts.skyIslands <= 0) return;
+            var result = new List<IslandInfo>();
+            if (ts.skyIslands <= 0) return result;
             var rng = new System.Random(seed ^ 0x2c1b3c6d);
             Vector3 size = f.Size;
             float yMin = f.origin.y + size.y * ts.islandBand.x;
@@ -50,6 +54,7 @@ namespace ProcWorlds
                 }
                 if (!ok) continue;
                 placed.Add(new Vector4(c.x, c.y, c.z, R));
+                result.Add(new IslandInfo { center = c, radius = R, big = big });
                 Island(f, noise, rng, c, R, ts.structureJitter);
 
                 if (big)
@@ -69,11 +74,11 @@ namespace ProcWorlds
                 else if (rng.NextDouble() < 0.35)
                 {
                     // Petite ruine sur certaines îles moyennes.
-                    var st = ts.islandStructure == IslandStructure.Ruins || ts.islandStructure == IslandStructure.Obelisks
-                        ? ts.islandStructure : IslandStructure.None;
+                    var st = ts.islandStructure == IslandStructure.Obelisks ? ts.islandStructure : IslandStructure.None;
                     if (st != IslandStructure.None) Structure(f, noise, rng, st, c, R * 0.7f, ts.structureJitter);
                 }
             }
+            return result;
         }
 
         static float Ground(DensityField f, float[] heights, float x, float z)
@@ -166,37 +171,10 @@ namespace ProcWorlds
             {
                 case IslandStructure.Ruins:
                 {
-                    // Cercle de colonnes (certaines brisées), linteaux, dalle centrale : temple en ruine.
-                    int n = R > 12f ? rng.Next(7, 10) : rng.Next(4, 6);
-                    float ring = R * rng.F(0.45f, 0.55f);
-                    float h = rng.F(6f, 9f) * Mathf.Clamp(R / 18f, 0.6f, 1.1f);
-                    float pr = Mathf.Clamp(R * 0.05f, 0.6f, 1.1f);
+                    // Parvis dallé ; colonnes, arches et statue sont des modèles CC0 posés par IslandDecor.
                     float yaw = rng.F(0, Mathf.PI * 2f);
-                    var tops = new Vector3[n];
-                    var whole = new bool[n];
-                    for (int k = 0; k < n; k++)
-                    {
-                        float a = yaw + Mathf.PI * 2f * k / n;
-                        Vector3 b = g + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * ring;
-                        whole[k] = rng.NextDouble() < 0.6;
-                        float hh = whole[k] ? h : h * rng.F(0.25f, 0.6f);
-                        Vector3 tilt = whole[k] ? Vector3.zero : new Vector3(rng.F(-0.25f, 0.25f), 0, rng.F(-0.25f, 0.25f));
-                        tops[k] = b + (Vector3.up + tilt).normalized * hh;
-                        Box(f, noise, b + Vector3.up * 0.4f, new Vector3(pr * 1.5f, 0.5f, pr * 1.5f), a, 0.15f); // socle
-                        StructurePass.Capsule(f, noise, b, tops[k], pr, 0.15f);
-                        if (whole[k]) Box(f, noise, tops[k], new Vector3(pr * 1.4f, 0.4f, pr * 1.4f), a, 0.1f); // chapiteau
-                    }
-                    for (int k = 0; k < n; k++)
-                    {
-                        int k2 = (k + 1) % n;
-                        if (whole[k] && whole[k2]) StructurePass.Capsule(f, noise, tops[k] + Vector3.up * 0.5f, tops[k2] + Vector3.up * 0.5f, pr * 0.7f, 0.1f);
-                    }
-                    Box(f, noise, g + Vector3.up * 0.5f, new Vector3(R * 0.22f, 0.6f, R * 0.22f), yaw, 0.15f); // dalle
-                    Box(f, noise, g + Vector3.up * 1.6f, new Vector3(1.2f, 0.9f, 0.8f), yaw, 0.1f);            // autel
-                    // Colonne tombée.
-                    float fa = yaw + rng.F(0, Mathf.PI * 2f);
-                    Vector3 f0 = g + new Vector3(Mathf.Cos(fa), 0, Mathf.Sin(fa)) * (ring * 0.6f) + Vector3.up * pr;
-                    StructurePass.Capsule(f, noise, f0, f0 + new Vector3(Mathf.Cos(fa + 1.3f), 0, Mathf.Sin(fa + 1.3f)) * h * 0.7f, pr, 0.15f);
+                    Box(f, noise, g + Vector3.up * 0.3f, new Vector3(R * 0.3f, 0.5f, R * 0.3f), yaw, 0.12f);
+                    Box(f, noise, g + Vector3.up * 0.75f, new Vector3(R * 0.12f, 0.4f, R * 0.12f), yaw + 0.785f, 0.08f);
                     break;
                 }
                 case IslandStructure.Arch:

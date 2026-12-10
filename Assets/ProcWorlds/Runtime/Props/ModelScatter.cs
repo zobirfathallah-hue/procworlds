@@ -14,7 +14,41 @@ namespace ProcWorlds
     {
         public static float densityScale = 1f;
 
-        struct Measure { public float height, minY; public Vector3 size, center; }
+        internal struct Measure { public float height, minY; public Vector3 size, center; }
+
+        /// <summary>Contexte partagé (shader, caches) pour poser des modèles un par un (ex. décor des îles).</summary>
+        public sealed class Session
+        {
+            internal Shader shader;
+            internal bool mobile;
+            internal List<Object> created;
+            internal readonly Dictionary<GameObject, Measure> measures = new Dictionary<GameObject, Measure>();
+            internal readonly Dictionary<string, Texture2D> tex = new Dictionary<string, Texture2D>();
+            internal readonly Dictionary<ModelRule, Dictionary<string, Material>> mats = new Dictionary<ModelRule, Dictionary<string, Material>>();
+            internal readonly Dictionary<string, GameObject> prefabs = new Dictionary<string, GameObject>();
+        }
+
+        public static Session Begin(List<Object> created, bool mobile)
+        {
+            var shader = Shader.Find("ProcWorlds/Foliage");
+            if (shader == null) { Debug.LogWarning("[ProcWorlds] Shader ProcWorlds/Foliage introuvable"); return null; }
+            return new Session { shader = shader, mobile = mobile, created = created };
+        }
+
+        /// <summary>Pose un modèle (chemin Resources) à une hauteur cible, base au point p, orienté selon yaw (degrés).</summary>
+        public static GameObject PlaceOne(Session s, ModelRule rule, string path, float targetH, Vector3 p, float yaw, Transform group)
+        {
+            if (s == null) return null;
+            if (!s.prefabs.TryGetValue(path, out var prefab))
+            {
+                prefab = Resources.Load<GameObject>(path);
+                if (prefab == null) Debug.LogWarning($"[ProcWorlds] Modèle introuvable : Resources/{path}");
+                s.prefabs[path] = prefab;
+            }
+            if (prefab == null) return null;
+            if (!s.mats.TryGetValue(rule, out var mats)) s.mats[rule] = mats = new Dictionary<string, Material>();
+            return Spawn(rule, prefab, targetH, p, yaw, group, s.shader, mats, s.tex, s.measures, s.created, s.mobile);
+        }
 
         public static int Scatter(BiomeTheme theme, DensityField f, List<SurfaceSample> samples, Noise noise,
                                   Transform parent, int seed, bool mobile, List<Object> created)
@@ -47,7 +81,7 @@ namespace ProcWorlds
 
         static int Cap(ModelCategory c, bool mobile)
         {
-            int n = c == ModelCategory.Tree ? 160 : c == ModelCategory.Bush ? 300 : c == ModelCategory.Flower ? 500 : 140;
+            int n = c == ModelCategory.Tree ? 160 : c == ModelCategory.Bush ? 300 : c == ModelCategory.Flower ? 500 : c == ModelCategory.Ruin ? 40 : 140;
             return mobile ? n / 2 : n;
         }
 
@@ -107,7 +141,7 @@ namespace ProcWorlds
 
                 var prefab = prefabs[rng.Next(prefabs.Count)];
                 float targetH = rng.F(rule.height.x, rule.height.y);
-                Spawn(rule, prefab, targetH, p, rng, group, shader, mats, texCache, measures, created, mobile);
+                Spawn(rule, prefab, targetH, p, rng.F(0, 360), group, shader, mats, texCache, measures, created, mobile);
                 if (!grid.TryGetValue(key, out var list)) grid[key] = list = new List<Vector3>();
                 list.Add(p);
                 placed++;
@@ -131,7 +165,7 @@ namespace ProcWorlds
             return false;
         }
 
-        static void Spawn(ModelRule rule, GameObject prefab, float targetH, Vector3 p, System.Random rng, Transform group,
+        static GameObject Spawn(ModelRule rule, GameObject prefab, float targetH, Vector3 p, float yaw, Transform group,
                           Shader shader, Dictionary<string, Material> mats, Dictionary<string, Texture2D> texCache,
                           Dictionary<GameObject, Measure> measures, List<Object> created, bool mobile)
         {
@@ -142,7 +176,7 @@ namespace ProcWorlds
             if (!measures.TryGetValue(prefab, out var m))
             {
                 var rends = inst.GetComponentsInChildren<Renderer>();
-                if (rends.Length == 0) { if (Application.isPlaying) Object.Destroy(wrapper.gameObject); else Object.DestroyImmediate(wrapper.gameObject); return; }
+                if (rends.Length == 0) { if (Application.isPlaying) Object.Destroy(wrapper.gameObject); else Object.DestroyImmediate(wrapper.gameObject); return null; }
                 var b = rends[0].bounds;
                 for (int i = 1; i < rends.Length; i++) b.Encapsulate(rends[i].bounds);
                 Vector3 off = group.position; // bounds en monde : le groupe est à l'origine du stage
@@ -152,10 +186,10 @@ namespace ProcWorlds
 
             float sc = targetH / m.height;
             wrapper.localScale = Vector3.one * sc;
-            wrapper.rotation = Quaternion.Euler(0, rng.F(0, 360), 0);
+            wrapper.rotation = Quaternion.Euler(0, yaw, 0);
             wrapper.position = new Vector3(p.x, p.y - m.minY * sc - rule.sink * targetH, p.z);
 
-            bool shadows = rule.category == ModelCategory.Tree || rule.category == ModelCategory.Rock
+            bool shadows = rule.category == ModelCategory.Tree || rule.category == ModelCategory.Rock || rule.category == ModelCategory.Ruin
                            || (rule.category == ModelCategory.Bush && !mobile);
             foreach (var r in inst.GetComponentsInChildren<Renderer>())
             {
@@ -179,12 +213,14 @@ namespace ProcWorlds
                 cap.height = m.height * 0.6f;
                 cap.center = new Vector3(0, m.minY + m.height * 0.3f, 0);
             }
-            else if (rule.category == ModelCategory.Rock && targetH > 0.8f)
+            else if ((rule.category == ModelCategory.Rock && targetH > 0.8f)
+                     || (rule.category == ModelCategory.Ruin && targetH > 1.2f && !prefab.name.Contains("Arch")))
             {
                 var box = wrapper.gameObject.AddComponent<BoxCollider>();
                 box.size = m.size * 0.85f;
                 box.center = m.center;
             }
+            return wrapper.gameObject;
         }
 
         static Texture2D Tex(string name, Dictionary<string, Texture2D> cache)
@@ -208,7 +244,20 @@ namespace ProcWorlds
             Color tint = rule.leafTint;
             bool cutout = false, leafy = false;
 
-            if (low.Contains("leaves") || low.Contains("leaf"))
+            if (rule.category == ModelCategory.Ruin)
+            {
+                Color stone = rule.barkTint;
+                if (low.Contains("leaf")) { tex = Tex("Leaf_Texture", texCache); tint = rule.leafTint; cutout = leafy = true; }
+                else if (low.Contains("green")) { tint = rule.leafTint * 0.75f; leafy = true; }
+                else if (low.Contains("highlight")) tint = stone * 1.15f;
+                else if (low.Contains("black")) tint = stone * 0.35f;
+                else if (low.Contains("metal")) tint = new Color(0.3f, 0.3f, 0.34f);
+                else if (low.Contains("pot_main")) tint = new Color(0.78f, 0.48f, 0.34f);
+                else if (low.Contains("pot")) tint = stone * 0.9f;
+                else tint = stone;
+                tint.a = 1f;
+            }
+            else if (low.Contains("leaves") || low.Contains("leaf"))
             {
                 tex = Tex(n, texCache);
                 if (tex == null) tex = Tex(rule.category == ModelCategory.Tree ? "NormalTree_Leaves" : "Bush_Leaves", texCache);
