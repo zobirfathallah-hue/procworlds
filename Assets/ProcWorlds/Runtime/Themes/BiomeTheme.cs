@@ -15,6 +15,7 @@ namespace ProcWorlds
         public Palette palette = new Palette();
         public SkyFog sky = new SkyFog();
         public PostSettings post = new PostSettings();
+        public FoliageSettings foliage = new FoliageSettings();
         public List<PropRule> props = new List<PropRule>();
     }
 
@@ -132,6 +133,33 @@ namespace ProcWorlds
         [Range(0, 1)] public float bloomScatter = 0.7f;
         public Color bloomTint = Color.white;
         [Range(0, 1)] public float vignette = 0.25f;
+    }
+
+    /// <summary>Herbe animée, eau, particules d'ambiance.</summary>
+    [System.Serializable]
+    public class FoliageSettings
+    {
+        [Header("Herbe (brins animés par le vent)")]
+        public bool grass = true;
+        [Tooltip("Brins par m² au cœur des touffes")] public float grassDensity = 7f;
+        [Range(0, 1)] public float grassCoverage = 0.65f;
+        public Vector2 grassHeight = new Vector2(0.45f, 1.1f);
+        public Color grassBase = new Color(0.22f, 0.45f, 0.3f);
+        public Color grassTip = new Color(0.75f, 0.9f, 0.55f);
+        public float wind = 1f;
+        [Header("Eau (remplit les creux du relief)")]
+        public bool water = true;
+        [Tooltip("Fraction du terrain sous l'eau (percentile des hauteurs)")]
+        [Range(0, 0.6f)] public float waterLevel = 0.18f;
+        public Color waterShallow = new Color(0.35f, 0.8f, 0.85f, 0.55f);
+        public Color waterDeep = new Color(0.08f, 0.25f, 0.45f, 0.92f);
+        public Color waterFoam = new Color(0.92f, 1f, 1f, 1f);
+        [Header("Particules d'ambiance (lucioles, poussière, neige)")]
+        public bool motes = true;
+        public int moteCount = 350;
+        public Color moteColor = new Color(1f, 0.95f, 0.7f, 1f);
+        public float moteSize = 0.25f;
+        public float moteFall = 0f;
     }
 
     public enum PropKind

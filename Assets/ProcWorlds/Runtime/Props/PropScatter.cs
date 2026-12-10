@@ -63,6 +63,8 @@ namespace ProcWorlds
             foreach (var rule in rules)
             {
                 if (rule == null) continue;
+                // L'herbe animée (GrassField) remplace les anciennes touffes à facettes.
+                if (rule.kind == PropKind.Grass && theme.foliage != null && theme.foliage.grass) continue;
                 total += rule.surface == PropSurface.Air
                     ? PlaceAir(rule, f, rng, factory, mat, parent, blockers)
                     : PlaceSurface(rule, f, samples, noise, rng, factory, mat, parent, blockers);

@@ -28,12 +28,16 @@ namespace ProcWorlds
 
         [Header("Grille de densité")]
         [Tooltip("x et z doivent être égaux")]
-        public Vector3Int cells = new Vector3Int(120, 56, 120);
-        public float cellSize = 2.1f;
+        public Vector3Int cells = new Vector3Int(150, 64, 150);
+        public float cellSize = 1.7f;
         [Tooltip("Sur téléphone, grille plus grossière (même taille de monde)")]
         public bool lighterOnMobile = true;
         [Range(8, 32)] public int chunkCells = 16;
-        [Range(0, 1)] public float smoothing = 0.35f;
+        [Range(0, 1)] public float smoothing = 0.6f;
+        [Range(1, 4)] public int smoothingPasses = 2;
+        [Header("Herbe")]
+        public int maxGrassBlades = 90000;
+        public int maxGrassBladesMobile = 30000;
 
         [Header("Scène")]
         public Light sun;
@@ -53,6 +57,8 @@ namespace ProcWorlds
         Noise noise;
         float[] heights;
         int triCount;
+        /// <summary>Niveau de l'eau (-infini s'il n'y en a pas).</summary>
+        public float WaterLevel = float.NegativeInfinity;
         Material terrainMat, propMat, skyMat;
         readonly List<Object> created = new List<Object>();
 
@@ -136,7 +142,7 @@ namespace ProcWorlds
             CavePass.Spaghetti(Field, t.terrain, noise);
             CavePass.Cellular(Field, t.terrain, heights, seed);
             StructurePass.Build(Field, t.terrain, noise, heights, seed);
-            if (smoothing > 0) Field.Smooth(smoothing);
+            if (smoothing > 0) for (int k = 0; k < smoothingPasses; k++) Field.Smooth(smoothing);
             Field.CloseBorders();
             long msField = sw.ElapsedMilliseconds;
             Status = $"{t.displayName} : maillage…";
@@ -148,18 +154,39 @@ namespace ProcWorlds
             Status = $"{t.displayName} : décor…";
             yield return null;
 
+            AmbientFX.BuildWater(t, Field, heights, root, created, out WaterLevel);
+            var dry = new List<SurfaceSample>(Samples.Count);
+            foreach (var smp in Samples) if (smp.pos.y > WaterLevel + 0.15f) dry.Add(smp);
+
             var factory = new PropFactory(t.palette, seed);
             var propRoot = new GameObject("Props").transform;
             propRoot.SetParent(root, false);
-            int placed = PropScatter.Scatter(t, Field, Samples, noise, factory, propMat, propRoot, seed);
+            int placed = PropScatter.Scatter(t, Field, dry, noise, factory, propMat, propRoot, seed);
+
+            Status = $"{t.displayName} : herbe et ambiance…";
+            yield return null;
+            int blades = 0;
+            var grassShader = Shader.Find("ProcWorlds/Grass");
+            if (grassShader != null)
+            {
+                var fol = t.foliage;
+                var grassMat = Track(new Material(grassShader) { name = "PW_Grass" });
+                grassMat.SetColor("_BaseColor", fol.grassBase);
+                grassMat.SetColor("_TipColor", fol.grassTip);
+                grassMat.SetFloat("_Wind", fol.wind);
+                grassMat.SetFloat("_RampSoftness", Mathf.Max(0.15f, t.palette.rampSoftness));
+                int maxB = Application.isMobilePlatform ? maxGrassBladesMobile : maxGrassBlades;
+                blades = GrassField.Build(t, Field, dry, noise, seed, grassMat, root, maxB, created);
+            }
             created.AddRange(factory.created);
             if (Application.isPlaying) StaticBatchingUtility.Combine(propRoot.gameObject);
             long msProps = sw.ElapsedMilliseconds;
 
             EnsureSceneObjects();
             Atmosphere.Apply(t, sun, cam, skyMat);
+            AmbientFX.BuildMotes(t, cam, created);
 
-            LastStats = $"{t.displayName} · graine {seed} · {Field.nx}x{Field.ny}x{Field.nz} · {triCount / 1000}k tris · {placed} props · {sw.ElapsedMilliseconds} ms";
+            LastStats = $"{t.displayName} · graine {seed} · {Field.nx}x{Field.ny}x{Field.nz} · {triCount / 1000}k tris · {placed} props · {blades / 1000}k brins · {sw.ElapsedMilliseconds} ms";
             Debug.Log($"[ProcWorlds] {t.displayName} (graine {seed}) : densité {msField} ms, maillage {msMesh - msField} ms, " +
                       $"{placed} props {msProps - msMesh} ms, total {sw.ElapsedMilliseconds} ms");
             Status = "";
@@ -175,7 +202,7 @@ namespace ProcWorlds
             for (int i = 0; i < Samples.Count; i += 3)
             {
                 var s = Samples[i];
-                if (s.cave || s.normal.y < 0.85f) continue;
+                if (s.cave || s.normal.y < 0.85f || s.pos.y < WaterLevel + 0.5f) continue;
                 float score = new Vector2(s.pos.x, s.pos.z).sqrMagnitude;
                 // éviter les sommets d'aiguilles : il faut de l'espace libre au-dessus
                 if (Field.SampleWorld(s.pos + Vector3.up * 6f) > 0) continue;

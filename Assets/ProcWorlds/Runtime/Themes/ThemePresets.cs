@@ -67,6 +67,12 @@ namespace ProcWorlds
             t.props.Add(new PropRule("Roche flottante", PropKind.FloatingRock, 0, 20, 0.8f, 1.6f).Fixed(14).On(PropSurface.Air).Height(0.45f, 0.85f).Foot(5));
             t.props.Add(new PropRule("Cristal de grotte", PropKind.Crystal, 6, 4, 0.6f, 1.2f).Slope(60).Align(0.8f).Caves(CaveFilter.InCaves));
             t.props.Add(new PropRule("Stalactite", PropKind.Stalactite, 8, 3, 0.6f, 1.3f).On(PropSurface.Ceiling).Slope(45).Align(1f));
+            var fo = t.foliage;
+            fo.grassDensity = 8f; fo.grassCoverage = 0.7f; fo.grassHeight = new Vector2(0.5f, 1.25f);
+            fo.grassBase = C("#2f6b48"); fo.grassTip = C("#c4e884"); fo.wind = 1f;
+            fo.waterLevel = 0.2f; fo.waterShallow = C("#6fe0d0", 0.5f); fo.waterDeep = C("#1d4f7a", 0.92f);
+            fo.moteColor = C("#fff2b0"); fo.moteCount = 300; fo.moteSize = 0.22f;
+            t.props.Add(new PropRule("Pin", PropKind.Pine, 1.2f, 7, 0.8f, 1.5f).Slope(28).Cluster(40, 0.55f).Foot(2).Caves(CaveFilter.Outside));
             return t;
         }
 
@@ -109,6 +115,11 @@ namespace ProcWorlds
             t.props.Add(new PropRule("Herbe sèche", PropKind.Grass, 4, 3, 0.6f, 1f).Tint(C("#c9a060")).Caves(CaveFilter.Outside).Decor());
             t.props.Add(new PropRule("Cristal ambre", PropKind.Crystal, 5, 4, 0.6f, 1.2f).Slope(60).Align(0.8f).Caves(CaveFilter.InCaves));
             t.props.Add(new PropRule("Stalactite", PropKind.Stalactite, 8, 3, 0.6f, 1.3f).On(PropSurface.Ceiling).Slope(45).Align(1f));
+            var fo = t.foliage;
+            fo.grassDensity = 4f; fo.grassCoverage = 0.3f; fo.grassHeight = new Vector2(0.3f, 0.75f);
+            fo.grassBase = C("#7a5a34"); fo.grassTip = C("#f0d498"); fo.wind = 0.7f;
+            fo.waterLevel = 0.07f; fo.waterShallow = C("#7ff0e0", 0.55f); fo.waterDeep = C("#17707a", 0.9f);
+            fo.moteColor = C("#ffe2b8", 0.7f); fo.moteCount = 250; fo.moteSize = 0.12f;
             return t;
         }
 
@@ -151,6 +162,11 @@ namespace ProcWorlds
             t.props.Add(new PropRule("Cristal de grotte", PropKind.Crystal, 8, 4, 0.6f, 1.2f).Slope(60).Align(0.8f).Caves(CaveFilter.InCaves));
             t.props.Add(new PropRule("Stalactite de glace", PropKind.Stalactite, 10, 3, 0.6f, 1.5f).On(PropSurface.Ceiling).Slope(45).Align(1f));
             t.props.Add(new PropRule("Roche flottante", PropKind.FloatingRock, 0, 22, 0.8f, 1.4f).Fixed(8).On(PropSurface.Air).Height(0.55f, 0.85f).Foot(5));
+            var fo = t.foliage;
+            fo.grassDensity = 4f; fo.grassCoverage = 0.25f; fo.grassHeight = new Vector2(0.25f, 0.6f);
+            fo.grassBase = C("#47666e"); fo.grassTip = C("#d6ecef"); fo.wind = 0.8f;
+            fo.waterLevel = 0.12f; fo.waterShallow = C("#c8f0ff", 0.6f); fo.waterDeep = C("#3d6f9a", 0.93f);
+            fo.moteColor = C("#ffffff", 0.9f); fo.moteCount = 700; fo.moteSize = 0.16f; fo.moteFall = 0.025f;
             return t;
         }
 
@@ -194,6 +210,11 @@ namespace ProcWorlds
             t.props.Add(new PropRule("Rocher", PropKind.Rock, 2, 6, 0.6f, 1.4f).Slope(55).Align(0.7f).Sink(0.4f));
             t.props.Add(new PropRule("Stalactite", PropKind.Stalactite, 10, 3, 0.6f, 1.5f).On(PropSurface.Ceiling).Slope(45).Align(1f));
             t.props.Add(new PropRule("Fragment flottant", PropKind.FloatingRock, 0, 16, 0.6f, 1.4f).Fixed(30).On(PropSurface.Air).Height(0.3f, 0.95f).Foot(4));
+            var fo = t.foliage;
+            fo.grassDensity = 6f; fo.grassCoverage = 0.45f; fo.grassHeight = new Vector2(0.4f, 1.1f);
+            fo.grassBase = C("#2c1450"); fo.grassTip = C("#d27cff"); fo.wind = 1.3f;
+            fo.waterLevel = 0.2f; fo.waterShallow = C("#c070ff", 0.6f); fo.waterDeep = C("#1a0838", 0.95f); fo.waterFoam = C("#ffb8ff");
+            fo.moteColor = C("#ff8af2"); fo.moteCount = 450; fo.moteSize = 0.2f;
             return t;
         }
 
@@ -236,6 +257,11 @@ namespace ProcWorlds
             t.props.Add(new PropRule("Cristal de grotte", PropKind.Crystal, 6, 4, 0.6f, 1.2f).Slope(60).Align(0.8f).Caves(CaveFilter.InCaves));
             t.props.Add(new PropRule("Stalactite", PropKind.Stalactite, 8, 3, 0.6f, 1.3f).On(PropSurface.Ceiling).Slope(45).Align(1f));
             t.props.Add(new PropRule("Roche flottante", PropKind.FloatingRock, 0, 20, 0.8f, 1.4f).Fixed(8).On(PropSurface.Air).Height(0.5f, 0.85f).Foot(5));
+            var fo = t.foliage;
+            fo.grassDensity = 7f; fo.grassCoverage = 0.6f; fo.grassHeight = new Vector2(0.4f, 1f);
+            fo.grassBase = C("#1d4a46"); fo.grassTip = C("#86f2c8"); fo.wind = 0.9f;
+            fo.waterLevel = 0.22f; fo.waterShallow = C("#60e8c0", 0.55f); fo.waterDeep = C("#0d3b46", 0.93f);
+            fo.moteColor = C("#a8ffde"); fo.moteCount = 550; fo.moteSize = 0.2f;
             return t;
         }
     }

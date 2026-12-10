@@ -107,9 +107,54 @@ namespace ProcWorlds
             var idx = new int[v.Count];
             for (int i = 0; i < idx.Length; i++) idx[i] = i;
             m.SetTriangles(idx, 0);
-            m.RecalculateNormals();
+            m.SetNormals(SmoothNormals(v, smoothAngle));
             m.RecalculateBounds();
             return m;
+        }
+
+        /// <summary>Angle sous lequel les facettes voisines sont lissées (0 = facettes plates, rendu low-poly).</summary>
+        public float smoothAngle = 70f;
+
+        /// <summary>
+        /// Normales lissées entre triangles voisins (même position de sommet) dont l'angle est inférieur au seuil :
+        /// rochers arrondis et feuillages doux, mais arêtes franches conservées (bases, socles, cristaux).
+        /// </summary>
+        static List<Vector3> SmoothNormals(List<Vector3> verts, float angle)
+        {
+            int n = verts.Count;
+            var face = new Vector3[n / 3];
+            for (int t = 0; t < face.Length; t++)
+                face[t] = Vector3.Cross(verts[t * 3 + 1] - verts[t * 3], verts[t * 3 + 2] - verts[t * 3]); // pondéré par l'aire
+            var normals = new List<Vector3>(n);
+            if (angle <= 0f)
+            {
+                for (int i = 0; i < n; i++) normals.Add(face[i / 3].normalized);
+                return normals;
+            }
+            float cos = Mathf.Cos(angle * Mathf.Deg2Rad);
+            var groups = new Dictionary<Vector3Int, List<int>>();
+            for (int i = 0; i < n; i++)
+            {
+                var p = verts[i];
+                var k = new Vector3Int(Mathf.RoundToInt(p.x * 1000f), Mathf.RoundToInt(p.y * 1000f), Mathf.RoundToInt(p.z * 1000f));
+                if (!groups.TryGetValue(k, out var l)) { l = new List<int>(6); groups[k] = l; }
+                l.Add(i);
+            }
+            for (int i = 0; i < n; i++) normals.Add(Vector3.up);
+            foreach (var l in groups.Values)
+            {
+                foreach (int i in l)
+                {
+                    Vector3 own = face[i / 3].normalized, sum = Vector3.zero;
+                    foreach (int j in l)
+                    {
+                        Vector3 fj = face[j / 3];
+                        if (Vector3.Dot(own, fj.normalized) >= cos) sum += fj;
+                    }
+                    normals[i] = sum.sqrMagnitude > 1e-12f ? sum.normalized : own;
+                }
+            }
+            return normals;
         }
     }
 }
