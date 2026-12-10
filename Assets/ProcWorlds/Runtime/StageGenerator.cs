@@ -118,7 +118,7 @@ namespace ProcWorlds
             grid.z = grid.x;
             if (lighterOnMobile && Application.isMobilePlatform)
             {
-                float k = 0.7f;
+                float k = 0.62f;
                 grid = new Vector3Int(Mathf.RoundToInt(grid.x * k), Mathf.RoundToInt(grid.y * k), Mathf.RoundToInt(grid.x * k));
                 cs /= k;
             }

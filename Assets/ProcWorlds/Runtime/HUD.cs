@@ -21,6 +21,29 @@ namespace ProcWorlds
         bool touchUI;
         float fps, fpsT;
         int frames;
+        static readonly List<string> errors = new List<string>();
+
+        void OnEnable() { Application.logMessageReceived += OnLog; }
+        void OnDisable() { Application.logMessageReceived -= OnLog; }
+        static void OnLog(string msg, string stack, LogType type)
+        {
+            if (type != LogType.Error && type != LogType.Exception && type != LogType.Assert) return;
+            if (msg.Length > 220) msg = msg.Substring(0, 220) + "…";
+            lock (errors) { errors.Add(msg); if (errors.Count > 4) errors.RemoveAt(0); }
+        }
+
+        /// <summary>Affiche les dernières erreurs à l'écran (capture d'écran = diagnostic sans console).</summary>
+        void DrawErrors(float W, float H)
+        {
+            string txt;
+            lock (errors) { if (errors.Count == 0) return; txt = string.Join("\n", errors); }
+            var st = new GUIStyle(small) { wordWrap = true };
+            st.normal.textColor = new Color(1f, 0.55f, 0.5f);
+            float h = st.CalcHeight(new GUIContent(txt), W - 32) + 12;
+            var r = new Rect(8, H * 0.5f - h * 0.5f, W - 16, h);
+            GUI.DrawTexture(r, bg);
+            GUI.Label(new Rect(r.x + 8, r.y + 6, r.width - 16, h), txt, st);
+        }
 
         /// <summary>Position écran (origine en bas à gauche, comme Input.mousePosition) au-dessus d'un élément d'interface ?</summary>
         public static bool IsOverUI(Vector2 screenPos)
@@ -116,6 +139,7 @@ namespace ProcWorlds
                 string s = string.IsNullOrEmpty(generator.Status) ? "Préparation…" : generator.Status;
                 GUI.Label(new Rect(0, H * 0.4f, W, 40), "ProcWorlds", big);
                 GUI.Label(new Rect(20, H * 0.4f + 46, W - 40, 60), s, new GUIStyle(label) { alignment = TextAnchor.UpperCenter });
+                DrawErrors(W, H * 1.5f);
                 return;
             }
 
@@ -161,6 +185,7 @@ namespace ProcWorlds
                 if (touchUI) TouchControls(W, H);
                 else if (showHelp) Help(W, H);
             }
+            DrawErrors(W, H);
         }
 
         /// <summary>Un doigt (ou la souris) appuie-t-il dans ce rectangle (coordonnées GUI non mises à l'échelle) ?</summary>

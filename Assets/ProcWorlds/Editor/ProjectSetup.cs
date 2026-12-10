@@ -106,7 +106,7 @@ namespace ProcWorlds.EditorTools
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled; // GitHub Pages ne sert pas les en-têtes Brotli/Gzip
             PlayerSettings.WebGL.decompressionFallback = false;
-            PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+            PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.FullWithoutStacktrace;
             PlayerSettings.WebGL.dataCaching = true;
             if (Directory.Exists("Assets/WebGLTemplates/ProcWorlds")) PlayerSettings.WebGL.template = "PROJECT:ProcWorlds";
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, ManagedStrippingLevel.Low);

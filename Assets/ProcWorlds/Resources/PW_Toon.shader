@@ -189,6 +189,8 @@ Shader "ProcWorlds/Toon"
             #pragma fragment fragShadow
             #pragma multi_compile_instancing
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            // CommonMaterial.hlsl définit LerpWhiteTo, requis par Shadows.hlsl (sinon erreur sur WebGL / GLES3).
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/CommonMaterial.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
 
             float3 _LightDirection;
