@@ -17,6 +17,56 @@ namespace ProcWorlds
         public PostSettings post = new PostSettings();
         public FoliageSettings foliage = new FoliageSettings();
         public List<PropRule> props = new List<PropRule>();
+        [Tooltip("Modèles 3D (packs CC0 dans Resources/Nature) : arbres, buissons, fleurs, rochers")]
+        public List<ModelRule> models = new List<ModelRule>();
+    }
+
+    public enum ModelCategory { Tree, Bush, Flower, Rock }
+
+    /// <summary>Placement de modèles importés (FBX dans un dossier Resources).</summary>
+    [System.Serializable]
+    public class ModelRule
+    {
+        public string name = "Modèle";
+        public ModelCategory category = ModelCategory.Tree;
+        [Tooltip("Chemins Resources, ex. Nature/PineTree_1")]
+        public string[] models = new string[0];
+        [Tooltip("Instances pour 1000 m² de sol éligible")]
+        public float density = 1f;
+        [Tooltip("Hauteur cible en mètres (min, max)")]
+        public Vector2 height = new Vector2(6f, 10f);
+        public float minSpacing = 4f;
+        [Range(0, 90)] public float maxSlope = 30f;
+        public Vector2 heightRange = new Vector2(0f, 1f);
+        [Tooltip("> 0 : regroupe en bosquets (taille en mètres)")]
+        public float clusterScale = 0f;
+        [Range(0, 1)] public float clusterThreshold = 0.5f;
+        [Tooltip("Enfoncement dans le sol, en fraction de la hauteur")]
+        public float sink = 0.02f;
+        public Color leafTint = Color.white;
+        public Color barkTint = new Color(0.55f, 0.42f, 0.33f);
+        [Tooltip("Ces props procéduraux ne sont plus générés quand cette règle existe")]
+        public PropKind[] replaces = new PropKind[0];
+
+        public ModelRule() { }
+        public ModelRule(string name, ModelCategory cat, float density, float hMin, float hMax, params string[] models)
+        {
+            this.name = name; category = cat; this.density = density; height = new Vector2(hMin, hMax); this.models = models;
+            switch (cat)
+            {
+                case ModelCategory.Tree: minSpacing = 5f; maxSlope = 28f; break;
+                case ModelCategory.Bush: minSpacing = 2.2f; maxSlope = 32f; break;
+                case ModelCategory.Flower: minSpacing = 0.9f; maxSlope = 30f; break;
+                case ModelCategory.Rock: minSpacing = 3f; maxSlope = 50f; sink = 0.15f; break;
+            }
+        }
+        public ModelRule Cluster(float scale, float threshold) { clusterScale = scale; clusterThreshold = threshold; return this; }
+        public ModelRule Spacing(float s) { minSpacing = s; return this; }
+        public ModelRule Slope(float s) { maxSlope = s; return this; }
+        public ModelRule Leaves(Color c) { leafTint = c; return this; }
+        public ModelRule Bark(Color c) { barkTint = c; return this; }
+        public ModelRule Replaces(params PropKind[] k) { replaces = k; return this; }
+        public ModelRule Height(float a, float b) { heightRange = new Vector2(a, b); return this; }
     }
 
     [System.Serializable]

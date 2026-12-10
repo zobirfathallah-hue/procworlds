@@ -65,11 +65,21 @@ namespace ProcWorlds
                 if (rule == null) continue;
                 // L'herbe animée (GrassField) remplace les anciennes touffes à facettes.
                 if (rule.kind == PropKind.Grass && theme.foliage != null && theme.foliage.grass) continue;
+                // Les modèles CC0 (ModelScatter) remplacent certains props procéduraux.
+                if (Replaced(theme, rule.kind)) continue;
                 total += rule.surface == PropSurface.Air
                     ? PlaceAir(rule, f, rng, factory, mat, parent, blockers)
                     : PlaceSurface(rule, f, samples, noise, rng, factory, mat, parent, blockers);
             }
             return total;
+        }
+
+        static bool Replaced(BiomeTheme theme, PropKind kind)
+        {
+            if (theme.models == null) return false;
+            foreach (var m in theme.models)
+                if (m != null && m.replaces != null && System.Array.IndexOf(m.replaces, kind) >= 0) return true;
+            return false;
         }
 
         static bool SurfaceOk(PropRule r, in SurfaceSample s, DensityField f)

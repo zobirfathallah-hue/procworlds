@@ -162,6 +162,9 @@ namespace ProcWorlds
             var propRoot = new GameObject("Props").transform;
             propRoot.SetParent(root, false);
             int placed = PropScatter.Scatter(t, Field, dry, noise, factory, propMat, propRoot, seed);
+            var natureRoot = new GameObject("Nature").transform;
+            natureRoot.SetParent(root, false);
+            placed += ModelScatter.Scatter(t, Field, dry, noise, natureRoot, seed, Application.isMobilePlatform, created);
 
             Status = $"{t.displayName} : herbe et ambiance…";
             yield return null;

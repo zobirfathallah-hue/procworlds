@@ -1,0 +1,3 @@
+Ultimate Stylized Nature Pack by Quaternius (https://quaternius.com)
+License: CC0 1.0 Universal (public domain) - https://creativecommons.org/publicdomain/zero/1.0/
+Textures in this folder were resized to 512 px. Bark textures were not included (trunks are tinted in-engine).

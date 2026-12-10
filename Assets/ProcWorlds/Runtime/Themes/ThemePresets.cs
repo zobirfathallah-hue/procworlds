@@ -20,6 +20,16 @@ namespace ProcWorlds
             return c;
         }
 
+        /// <summary>Chemins Resources des modèles CC0 (Quaternius, Ultimate Stylized Nature).</summary>
+        static string[] N(params string[] names)
+        {
+            var r = new string[names.Length];
+            for (int i = 0; i < names.Length; i++) r[i] = "Nature/" + names[i];
+            return r;
+        }
+
+        static void AddRule(BiomeTheme t, ModelRule r) => t.models.Add(r);
+
         static BiomeTheme New(string id, string display)
         {
             var t = ScriptableObject.CreateInstance<BiomeTheme>();
@@ -72,7 +82,12 @@ namespace ProcWorlds
             fo.grassBase = C("#2f6b48"); fo.grassTip = C("#c4e884"); fo.wind = 1f;
             fo.waterLevel = 0.2f; fo.waterShallow = C("#6fe0d0", 0.5f); fo.waterDeep = C("#1d4f7a", 0.92f);
             fo.moteColor = C("#fff2b0"); fo.moteCount = 300; fo.moteSize = 0.22f;
-            t.props.Add(new PropRule("Pin", PropKind.Pine, 1.2f, 7, 0.8f, 1.5f).Slope(28).Cluster(40, 0.55f).Foot(2).Caves(CaveFilter.Outside));
+            AddRule(t, new ModelRule("Feuillus", ModelCategory.Tree, 1.6f, 7f, 12f, N("NormalTree_1", "NormalTree_2", "NormalTree_3")).Cluster(45, 0.48f).Spacing(6f).Leaves(C("#d8ffb0")).Bark(C("#7a5c48")).Replaces(PropKind.BlobTree, PropKind.Pine, PropKind.DeadTree));
+            AddRule(t, new ModelRule("Bouleaux", ModelCategory.Tree, 0.6f, 7f, 11f, N("BirchTree_1", "BirchTree_2")).Cluster(35, 0.55f).Leaves(C("#f0ffb8")).Bark(C("#e8e4da")));
+            AddRule(t, new ModelRule("Pins", ModelCategory.Tree, 0.5f, 8f, 13f, N("PineTree_1", "PineTree_2", "PineTree_3")).Cluster(40, 0.6f).Height(0.3f, 1f).Bark(C("#6a4e3c")));
+            AddRule(t, new ModelRule("Buissons", ModelCategory.Bush, 4f, 1.2f, 2.2f, N("Bush", "Bush_Large", "Bush_Flowers", "Bush_Large_Flowers")).Cluster(30, 0.45f).Leaves(C("#d8ffb0")));
+            AddRule(t, new ModelRule("Fleurs", ModelCategory.Flower, 9f, 0.5f, 0.9f, N("Flower_1_Clump", "Flower_2_Clump", "Flower_3_Clump", "Plant_Flowers", "Plant_1", "Grass_Large")).Cluster(22, 0.5f).Leaves(C("#e8ffd0")));
+            AddRule(t, new ModelRule("Rochers", ModelCategory.Rock, 1.6f, 0.8f, 3.5f, N("Rock_1", "Rock_2", "Rock_3", "Rock_4", "Rock_5")).Leaves(C("#c8c8d8")).Replaces(PropKind.Rock));
             return t;
         }
 
@@ -120,6 +135,10 @@ namespace ProcWorlds
             fo.grassBase = C("#7a5a34"); fo.grassTip = C("#f0d498"); fo.wind = 0.7f;
             fo.waterLevel = 0.07f; fo.waterShallow = C("#7ff0e0", 0.55f); fo.waterDeep = C("#17707a", 0.9f);
             fo.moteColor = C("#ffe2b8", 0.7f); fo.moteCount = 250; fo.moteSize = 0.12f;
+            AddRule(t, new ModelRule("Palmiers", ModelCategory.Tree, 0.35f, 7f, 11f, N("PalmTree_1", "PalmTree_2")).Cluster(50, 0.62f).Spacing(5f).Leaves(C("#e8ffa8")).Bark(C("#b08a62")).Height(0f, 0.45f));
+            AddRule(t, new ModelRule("Arbres morts", ModelCategory.Tree, 0.3f, 4f, 7f, N("DeadTree_1", "DeadTree_2")).Bark(C("#8a6a50")).Replaces(PropKind.DeadTree));
+            AddRule(t, new ModelRule("Buissons secs", ModelCategory.Bush, 1.2f, 0.8f, 1.5f, N("Bush", "Bush_Large")).Cluster(30, 0.55f).Leaves(C("#e0c080")));
+            AddRule(t, new ModelRule("Rochers", ModelCategory.Rock, 2.2f, 0.8f, 4f, N("Rock_1", "Rock_2", "Rock_3", "Rock_4", "Rock_5")).Leaves(C("#f0c8a0")).Replaces(PropKind.Rock));
             return t;
         }
 
@@ -167,6 +186,10 @@ namespace ProcWorlds
             fo.grassBase = C("#47666e"); fo.grassTip = C("#d6ecef"); fo.wind = 0.8f;
             fo.waterLevel = 0.12f; fo.waterShallow = C("#c8f0ff", 0.6f); fo.waterDeep = C("#3d6f9a", 0.93f);
             fo.moteColor = C("#ffffff", 0.9f); fo.moteCount = 700; fo.moteSize = 0.16f; fo.moteFall = 0.025f;
+            AddRule(t, new ModelRule("Sapins", ModelCategory.Tree, 2.2f, 7f, 13f, N("PineTree_1", "PineTree_2", "PineTree_3")).Cluster(35, 0.45f).Spacing(4.5f).Leaves(C("#c8e8f0")).Bark(C("#5c4a44")).Replaces(PropKind.Pine));
+            AddRule(t, new ModelRule("Arbres morts", ModelCategory.Tree, 0.3f, 5f, 8f, N("DeadTree_1", "DeadTree_2")).Bark(C("#9aa0b0")));
+            AddRule(t, new ModelRule("Buissons gelés", ModelCategory.Bush, 1f, 0.8f, 1.5f, N("Bush", "Bush_Large")).Cluster(30, 0.55f).Leaves(C("#b8e0ea")));
+            AddRule(t, new ModelRule("Rochers", ModelCategory.Rock, 1.8f, 0.8f, 3.5f, N("Rock_1", "Rock_2", "Rock_3", "Rock_4", "Rock_5")).Leaves(C("#d8e4f4")).Replaces(PropKind.Rock));
             return t;
         }
 
@@ -215,6 +238,10 @@ namespace ProcWorlds
             fo.grassBase = C("#2c1450"); fo.grassTip = C("#d27cff"); fo.wind = 1.3f;
             fo.waterLevel = 0.2f; fo.waterShallow = C("#c070ff", 0.6f); fo.waterDeep = C("#1a0838", 0.95f); fo.waterFoam = C("#ffb8ff");
             fo.moteColor = C("#ff8af2"); fo.moteCount = 450; fo.moteSize = 0.2f;
+            AddRule(t, new ModelRule("Érables du néant", ModelCategory.Tree, 0.9f, 6f, 11f, N("MapleTree_1", "MapleTree_2")).Cluster(40, 0.5f).Leaves(C("#d890ff")).Bark(C("#3a2850")));
+            AddRule(t, new ModelRule("Arbres morts", ModelCategory.Tree, 0.4f, 5f, 9f, N("DeadTree_1", "DeadTree_2")).Bark(C("#4a3868")));
+            AddRule(t, new ModelRule("Fleurs du néant", ModelCategory.Flower, 5f, 0.5f, 0.9f, N("Flower_1_Clump", "Flower_2_Clump", "Flower_3_Clump", "Plant_Flowers")).Cluster(22, 0.5f).Leaves(C("#ffa8ff")));
+            AddRule(t, new ModelRule("Rochers", ModelCategory.Rock, 1.4f, 0.8f, 3.5f, N("Rock_1", "Rock_2", "Rock_3", "Rock_4", "Rock_5")).Leaves(C("#a890c8")).Replaces(PropKind.Rock));
             return t;
         }
 
@@ -262,6 +289,9 @@ namespace ProcWorlds
             fo.grassBase = C("#1d4a46"); fo.grassTip = C("#86f2c8"); fo.wind = 0.9f;
             fo.waterLevel = 0.22f; fo.waterShallow = C("#60e8c0", 0.55f); fo.waterDeep = C("#0d3b46", 0.93f);
             fo.moteColor = C("#a8ffde"); fo.moteCount = 550; fo.moteSize = 0.2f;
+            AddRule(t, new ModelRule("Buissons lumineux", ModelCategory.Bush, 4f, 1.2f, 2.4f, N("Bush", "Bush_Large", "Bush_Flowers", "Bush_Large_Flowers")).Cluster(28, 0.45f).Leaves(C("#90ffe0")).Replaces(PropKind.BlobTree));
+            AddRule(t, new ModelRule("Fleurs", ModelCategory.Flower, 8f, 0.5f, 1f, N("Flower_1_Clump", "Flower_2_Clump", "Flower_3_Clump", "Plant_1", "Plant_2", "Plant_Flowers")).Cluster(20, 0.45f).Leaves(C("#b8ffe8")));
+            AddRule(t, new ModelRule("Rochers", ModelCategory.Rock, 1.4f, 0.8f, 3f, N("Rock_1", "Rock_2", "Rock_3", "Rock_4", "Rock_5")).Leaves(C("#a8d0d0")).Replaces(PropKind.Rock));
             return t;
         }
     }
