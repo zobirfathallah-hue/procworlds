@@ -19,6 +19,7 @@ namespace ProcWorlds
         {
             level = float.NegativeInfinity;
             var fs = t.foliage;
+            WaterWaves.Level = float.NegativeInfinity;
             if (!fs.water || fs.waterLevel <= 0f) return null;
             var shader = Shader.Find("ProcWorlds/Water");
             if (shader == null) return null;
@@ -26,7 +27,11 @@ namespace ProcWorlds
             float min = float.MaxValue;
             foreach (var h in heights) min = Mathf.Min(min, h);
             level = WaterLevel(heights, fs.waterLevel);
+            WaterWaves.Level = float.NegativeInfinity;
             if (level < min + 0.6f) { level = float.NegativeInfinity; return null; }
+            WaterWaves.Level = level;
+            WaterWaves.Amplitude = fs.waveHeight;
+            WaterWaves.PushGlobals();
 
             var mat = new Material(shader) { name = "PW_Water" };
             mat.SetColor("_Shallow", fs.waterShallow);
@@ -35,13 +40,33 @@ namespace ProcWorlds
             mat.SetColor("_SkyColor", Color.Lerp(t.sky.skyHorizon, t.sky.skyTop, 0.35f));
             created.Add(mat);
 
+            // Grille subdivisée : la houle (WaterWaves) déplace les sommets dans le shader.
             Vector3 size = f.Size;
-            float x0 = f.origin.x, z0 = f.origin.z, x1 = x0 + size.x, z1 = z0 + size.z;
-            var mesh = new Mesh { name = "PW_Water" };
-            mesh.SetVertices(new List<Vector3> { new Vector3(x0, 0, z0), new Vector3(x0, 0, z1), new Vector3(x1, 0, z1), new Vector3(x1, 0, z0) });
-            mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
-            mesh.SetNormals(new List<Vector3> { Vector3.up, Vector3.up, Vector3.up, Vector3.up });
+            float x0 = f.origin.x, z0 = f.origin.z;
+            int n = Application.isMobilePlatform ? 72 : 128;
+            var verts = new List<Vector3>((n + 1) * (n + 1));
+            var normals = new List<Vector3>((n + 1) * (n + 1));
+            for (int j = 0; j <= n; j++)
+            for (int i = 0; i <= n; i++)
+            {
+                verts.Add(new Vector3(x0 + size.x * i / n, 0, z0 + size.z * j / n));
+                normals.Add(Vector3.up);
+            }
+            var tris = new int[n * n * 6];
+            int k = 0;
+            for (int j = 0; j < n; j++)
+            for (int i = 0; i < n; i++)
+            {
+                int a = j * (n + 1) + i, b = a + n + 1;
+                tris[k++] = a; tris[k++] = b; tris[k++] = b + 1;
+                tris[k++] = a; tris[k++] = b + 1; tris[k++] = a + 1;
+            }
+            var mesh = new Mesh { name = "PW_Water", indexFormat = IndexFormat.UInt32 };
+            mesh.SetVertices(verts);
+            mesh.SetNormals(normals);
+            mesh.SetTriangles(tris, 0);
             mesh.RecalculateBounds();
+            mesh.bounds = new Bounds(mesh.bounds.center, mesh.bounds.size + Vector3.up * 4f);
             created.Add(mesh);
 
             var go = new GameObject("Eau");

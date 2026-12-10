@@ -141,12 +141,54 @@ namespace ProcWorlds
 
                 var prefab = prefabs[rng.Next(prefabs.Count)];
                 float targetH = rng.F(rule.height.x, rule.height.y);
+                if (rule.category == ModelCategory.Ruin)
+                {
+                    // Une ruine a besoin d'un sol assez plat sur toute son emprise, sinon elle flotte ou s'enterre.
+                    if (!Footprint(f, p, targetH * 0.55f, out float fy)) continue;
+                    p.y = fy;
+                }
                 Spawn(rule, prefab, targetH, p, rng.F(0, 360), group, shader, mats, texCache, measures, created, mobile);
                 if (!grid.TryGetValue(key, out var list)) grid[key] = list = new List<Vector3>();
                 list.Add(p);
                 placed++;
             }
             return placed;
+        }
+
+        /// <summary>Surface la plus haute sous (x, z) entre yTop et yBottom (NaN si rien ou si yTop est dans la roche).</summary>
+        internal static float SurfaceY(DensityField f, float x, float z, float yTop, float yBottom)
+        {
+            float step = f.cell * 0.5f;
+            float prev = f.SampleWorld(new Vector3(x, yTop, z));
+            if (prev > 0) return float.NaN;
+            for (float y = yTop - step; y >= yBottom; y -= step)
+            {
+                float d = f.SampleWorld(new Vector3(x, y, z));
+                if (d > 0) return y + step - prev / (prev - d) * step;
+                prev = d;
+            }
+            return float.NaN;
+        }
+
+        /// <summary>
+        /// Sonde le sol au centre et sur un cercle de rayon r. Faux si un point manque ou si le dénivelé est trop fort ;
+        /// sinon y = point le plus bas (la pièce est posée sans dépasser dans le vide).
+        /// </summary>
+        internal static bool Footprint(DensityField f, Vector3 p, float r, out float y)
+        {
+            y = p.y;
+            float lo = float.MaxValue, hi = float.MinValue;
+            for (int k = -1; k < 6; k++)
+            {
+                float x = p.x, z = p.z;
+                if (k >= 0) { float a = k * Mathf.PI / 3f; x += Mathf.Cos(a) * r; z += Mathf.Sin(a) * r; }
+                float sy = SurfaceY(f, x, z, p.y + r + 3f, p.y - r - 3f);
+                if (float.IsNaN(sy)) return false;
+                lo = Mathf.Min(lo, sy); hi = Mathf.Max(hi, sy);
+            }
+            if (hi - lo > 0.3f * r + 0.5f) return false;
+            y = lo;
+            return true;
         }
 
         static bool TooClose(Dictionary<Vector2Int, List<Vector3>> grid, Vector2Int key, Vector3 p, float spacing)
@@ -185,6 +227,9 @@ namespace ProcWorlds
             }
 
             float sc = targetH / m.height;
+            bool recentre = rule.category == ModelCategory.Ruin || rule.category == ModelCategory.Rock;
+            // Pièces modulaires : pivot souvent dans un coin -> on recentre l'emprise sur le point visé.
+            if (recentre) inst.transform.localPosition = new Vector3(-m.center.x, 0f, -m.center.z);
             wrapper.localScale = Vector3.one * sc;
             wrapper.rotation = Quaternion.Euler(0, yaw, 0);
             wrapper.position = new Vector3(p.x, p.y - m.minY * sc - rule.sink * targetH, p.z);
@@ -218,7 +263,7 @@ namespace ProcWorlds
             {
                 var box = wrapper.gameObject.AddComponent<BoxCollider>();
                 box.size = m.size * 0.85f;
-                box.center = m.center;
+                box.center = recentre ? new Vector3(0f, m.center.y, 0f) : m.center;
             }
             return wrapper.gameObject;
         }

@@ -30,6 +30,10 @@ namespace ProcWorlds
         public float gravity = 25f;
         public float eyeHeight = 1.65f;
 
+        [Header("Nage")]
+        public float swimSpeed = 4.2f;
+        public float swimUpSpeed = 3.5f;
+
         [Header("Vol")]
         public float flySpeed = 22f;
         public float flySprint = 70f;
@@ -43,6 +47,12 @@ namespace ProcWorlds
         public Vector2 JoyOrigin { get; private set; }
         public Vector2 JoyCurrent { get; private set; }
         public const float JoyRadius = 90f;
+        /// <summary>Vrai quand le joueur nage (le HUD affiche alors Remonter / Plonger).</summary>
+        public bool IsSwimming { get; private set; }
+        bool underwaterFx;
+        Color savedFogColor;
+        float savedFogStart, savedFogEnd;
+        float wakeTimer;
 
         float yaw, pitch = 25f, orbitYaw, orbitPitch = 32f;
         float idleTimer = 99f;
@@ -118,6 +128,7 @@ namespace ProcWorlds
             body.slopeLimit = 50f;
             body.stepOffset = 0.6f;
             body.skinWidth = 0.06f;
+            go.AddComponent<PlayerPush>();
         }
 
         void DisableBody() { if (body != null) body.gameObject.SetActive(false); }
@@ -165,6 +176,8 @@ namespace ProcWorlds
                 case Mode.Marche: UpdateWalk(look); break;
                 case Mode.Vol: UpdateFly(look); break;
             }
+            if (mode != Mode.Marche) IsSwimming = false;
+            UpdateUnderwater();
             jumpRequest = false;
         }
 
@@ -257,18 +270,73 @@ namespace ProcWorlds
             bool sprint = PWInput.Sprint || joyVec.magnitude > 0.95f;
             Vector3 v = fwd * new Vector3(m.x, 0f, m.y) * (sprint ? sprintSpeed : walkSpeed);
 
-            if (body.isGrounded)
+            // Eau : la profondeur à laquelle se trouvent les pieds décide marche / pataugeage / nage.
+            Vector3 feet = body.transform.position;
+            float surface = WaterWaves.SurfaceAt(feet);
+            float sub = surface - feet.y;
+            bool wasSwimming = IsSwimming;
+            IsSwimming = sub > 1.25f || (wasSwimming && sub > 0.95f);
+
+            if (IsSwimming)
             {
-                vy = -2f;
-                if (PWInput.JumpDown || jumpRequest) vy = jumpSpeed;
+                if (!wasSwimming && vy < -5f) WaterFX.Splash(feet, Mathf.Clamp01(-vy / 18f));
+                v = fwd * new Vector3(m.x, 0f, m.y) * swimSpeed * (sprint ? 1.35f : 1f);
+                float up = Mathf.Clamp(PWInput.UpDown + touchUpDown + (jumpRequest ? 1f : 0f), -1f, 1f);
+                // Flottaison : ramène la tête juste au-dessus de la surface, sauf si l'on plonge ou remonte.
+                float targetVy = up != 0f ? up * swimUpSpeed : (surface - 1.45f - feet.y) * 2.5f;
+                vy = Mathf.MoveTowards(vy, targetVy, 12f * Time.deltaTime);
+                // Sortir de l'eau : un appui sur Sauter près de la surface propulse sur la berge.
+                if ((PWInput.JumpDown || jumpRequest) && sub < 1.7f) vy = jumpSpeed * 0.8f;
+                wakeTimer -= Time.deltaTime;
+                if (wakeTimer <= 0f && new Vector2(v.x, v.z).sqrMagnitude > 1f && sub < 1.9f)
+                {
+                    WaterFX.Splash(feet + new Vector3(v.x, 0, v.z).normalized * 0.4f, 0.05f);
+                    wakeTimer = 0.25f;
+                }
             }
-            else vy -= gravity * Time.deltaTime;
+            else
+            {
+                if (sub > 0.3f) v *= 0.7f; // on patauge
+                if (body.isGrounded)
+                {
+                    vy = -2f;
+                    if (PWInput.JumpDown || jumpRequest) vy = jumpSpeed;
+                }
+                else vy -= gravity * Time.deltaTime;
+                if (sub > 0f && sub < 0.6f && vy < -8f) WaterFX.Splash(feet, Mathf.Clamp01(-vy / 18f));
+            }
+            jumpRequest = false;
             v.y = vy;
             body.Move(v * Time.deltaTime);
             if ((body.collisionFlags & CollisionFlags.Above) != 0 && vy > 0) vy = 0;
 
             if (body.transform.position.y < generator.Field.origin.y - 30f) Respawn();
             transform.position = body.transform.position + Vector3.up * eyeHeight;
+        }
+
+        /// <summary>Caméra sous l'eau : brouillard court teinté de la couleur des profondeurs.</summary>
+        void UpdateUnderwater()
+        {
+            bool under = WaterWaves.Active && transform.position.y < WaterWaves.SurfaceAt(transform.position) - 0.05f;
+            if (under == underwaterFx) return;
+            underwaterFx = under;
+            if (under)
+            {
+                savedFogColor = RenderSettings.fogColor;
+                savedFogStart = RenderSettings.fogStartDistance;
+                savedFogEnd = RenderSettings.fogEndDistance;
+                Color deep = generator != null ? generator.Theme.foliage.waterDeep : new Color(0.1f, 0.3f, 0.45f);
+                deep.a = 1f;
+                RenderSettings.fogColor = deep;
+                RenderSettings.fogStartDistance = 0f;
+                RenderSettings.fogEndDistance = 22f;
+            }
+            else
+            {
+                RenderSettings.fogColor = savedFogColor;
+                RenderSettings.fogStartDistance = savedFogStart;
+                RenderSettings.fogEndDistance = savedFogEnd;
+            }
         }
 
         void UpdateFly(Vector2 look)

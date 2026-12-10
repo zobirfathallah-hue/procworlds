@@ -64,7 +64,7 @@ namespace ProcWorlds
                     for (int s = 0; s < sats; s++)
                     {
                         float a = rng.F(0, Mathf.PI * 2f);
-                        float r = rng.F(2.8f, 5f);
+                        float r = Mathf.Max(rng.F(3f, 5.5f), f.cell * 1.7f);
                         float dist = R + r + rng.F(4f, 9f);
                         Vector3 sc = c + new Vector3(Mathf.Cos(a) * dist, rng.F(-9f, 6f), Mathf.Sin(a) * dist);
                         Island(f, noise, rng, sc, r, ts.structureJitter * 0.5f);
@@ -109,6 +109,7 @@ namespace ProcWorlds
                 maxDepth = Mathf.Max(maxDepth, lobes[j].depth);
             }
             float seedOff = rng.F(0f, 1000f);
+            float fk = Mathf.Min(1f, 1.7f / f.cell);
 
             float pad = 3f + jitter;
             Vector3 min = new Vector3(c.x - R * 1.3f - pad, c.y - T - maxDepth - pad, c.z - R * 1.3f - pad);
@@ -135,8 +136,10 @@ namespace ProcWorlds
                 // Nervures verticales et bosses sous le plateau : roche travaillée, pas de cône lisse.
                 if (p.y < c.y - T * 0.5f)
                 {
-                    float ridge = Mathf.Abs(noise.Sample(p.x * 0.16f + seedOff, p.y * 0.035f, p.z * 0.16f));
-                    dens += (0.35f - ridge) * 3.5f + noise.Fbm(p.x * 0.07f, p.y * 0.07f + seedOff, p.z * 0.07f, 3) * 2.5f;
+                    // Fréquences adaptées à la taille des cellules : sur mobile (cellules plus grandes) le bruit
+                    // ne doit pas descendre sous la résolution, sinon il découpe la roche en fragments.
+                    float ridge = Mathf.Abs(noise.Sample(p.x * 0.16f * fk + seedOff, p.y * 0.035f, p.z * 0.16f * fk));
+                    dens += (0.35f - ridge) * 2.2f + noise.Fbm(p.x * 0.07f * fk, p.y * 0.07f * fk + seedOff, p.z * 0.07f * fk, 2) * 1.6f;
                 }
                 else dens += noise.Sample(p.x * 0.12f, p.y * 0.12f, p.z * 0.12f + seedOff) * jitter * 0.6f;
                 if (dens > f.d[i]) f.d[i] = dens;
@@ -153,11 +156,11 @@ namespace ProcWorlds
                 float yb = c.y - T - L.depth * Mathf.Pow(1f - dl, 1.5f);
                 Vector3 a0 = new Vector3(c.x + xz.x, yb + 2f, c.z + xz.y);
                 float len = rng.F(3f, 8f) * Mathf.Clamp(R / 12f, 0.5f, 1.4f);
-                float r0 = rng.F(1.0f, 1.8f) * Mathf.Clamp(R / 14f, 0.6f, 1.3f);
+                float r0 = Mathf.Max(rng.F(1.2f, 2f) * Mathf.Clamp(R / 14f, 0.6f, 1.3f), f.cell * 0.95f);
                 Vector3 a1 = a0 + new Vector3(rng.F(-0.6f, 0.6f), -len * 0.55f, rng.F(-0.6f, 0.6f));
                 Vector3 a2 = a1 + new Vector3(rng.F(-0.4f, 0.4f), -len * 0.45f, rng.F(-0.4f, 0.4f));
                 StructurePass.Capsule(f, noise, a0, a1, r0, 0.4f);
-                StructurePass.Capsule(f, noise, a1, a2, r0 * 0.5f, 0.2f);
+                StructurePass.Capsule(f, noise, a1, a2, Mathf.Max(r0 * 0.6f, f.cell * 0.8f), 0.2f);
             }
         }
 
@@ -173,8 +176,9 @@ namespace ProcWorlds
                 {
                     // Parvis dallé ; colonnes, arches et statue sont des modèles CC0 posés par IslandDecor.
                     float yaw = rng.F(0, Mathf.PI * 2f);
-                    Box(f, noise, g + Vector3.up * 0.3f, new Vector3(R * 0.3f, 0.5f, R * 0.3f), yaw, 0.12f);
-                    Box(f, noise, g + Vector3.up * 0.75f, new Vector3(R * 0.12f, 0.4f, R * 0.12f), yaw + 0.785f, 0.08f);
+                    // Dalle épaisse enfoncée dans le plateau : seul le dessus plat dépasse (stable même en basse résolution).
+                    float half = Mathf.Max(1.4f, f.cell * 0.9f);
+                    Box(f, noise, g + Vector3.up * (0.7f - half), new Vector3(R * 0.32f, half, R * 0.32f), yaw, 0.1f);
                     break;
                 }
                 case IslandStructure.Arch:
@@ -201,36 +205,26 @@ namespace ProcWorlds
                         Vector3 b = g + new Vector3(Mathf.Cos(a) * o, -0.5f, Mathf.Sin(a) * o);
                         float len = rng.F(6f, 14f) * Mathf.Clamp(R / 16f, 0.6f, 1.2f);
                         Vector3 dir = new Vector3(Mathf.Cos(a) * 0.35f, 1f, Mathf.Sin(a) * 0.35f).normalized;
-                        float r = rng.F(1.2f, 2.2f);
+                        float r = Mathf.Max(rng.F(1.4f, 2.4f), f.cell * 0.9f);
                         Vector3 m = b + dir * len * 0.5f;
                         StructurePass.Capsule(f, noise, b, m, r, 0.1f);
-                        StructurePass.Capsule(f, noise, m, b + dir * len, r * 0.45f, 0.05f);
+                        StructurePass.Capsule(f, noise, m, b + dir * len, Mathf.Max(r * 0.6f, f.cell * 0.8f), 0.05f);
                     }
                     break;
                 }
                 case IslandStructure.Obelisks:
                 {
-                    // Obélisque qui flotte au-dessus d'un socle, entouré d'un anneau brisé.
+                    // Obélisque massif sur un socle (les colonnes autour sont des modèles CC0 posés par IslandDecor).
                     float yaw = rng.F(0, Mathf.PI * 2f);
-                    Box(f, noise, g + Vector3.up * 0.6f, new Vector3(2.4f, 0.7f, 2.4f), yaw, 0.1f);
-                    float hover = rng.F(2f, 3.5f);
-                    float oh = rng.F(9f, 14f) * Mathf.Clamp(R / 18f, 0.6f, 1.1f);
-                    Vector3 ob = g + Vector3.up * (1.3f + hover);
-                    int segs = 4;
+                    float sh = Mathf.Max(1.2f, f.cell * 0.8f);
+                    Box(f, noise, g + Vector3.up * (1f - sh), new Vector3(3f, sh, 3f), yaw, 0.08f);
+                    float oh = rng.F(10f, 15f) * Mathf.Clamp(R / 18f, 0.7f, 1.1f);
+                    Vector3 ob = g + Vector3.up * 1f;
+                    int segs = 3;
                     for (int s = 0; s < segs; s++)
                     {
-                        float w = Mathf.Lerp(1.3f, 0.5f, (float)s / segs);
-                        Box(f, noise, ob + Vector3.up * (oh * (s + 0.5f) / segs), new Vector3(w, oh / segs * 0.5f, w), yaw, 0.05f);
-                    }
-                    float ringR = R * 0.55f, ringY = ob.y + oh * 0.45f;
-                    int pieces = 14;
-                    for (int s = 0; s < pieces; s++)
-                    {
-                        if (rng.NextDouble() < 0.3) continue; // brèches
-                        float a0 = Mathf.PI * 2f * s / pieces, a1 = Mathf.PI * 2f * (s + 0.75f) / pieces;
-                        Vector3 p0 = new Vector3(c.x + Mathf.Cos(a0) * ringR, ringY + Mathf.Sin(a0 * 2f) * 1.2f, c.z + Mathf.Sin(a0) * ringR);
-                        Vector3 p1 = new Vector3(c.x + Mathf.Cos(a1) * ringR, ringY + Mathf.Sin(a1 * 2f) * 1.2f, c.z + Mathf.Sin(a1) * ringR);
-                        StructurePass.Capsule(f, noise, p0, p1, 0.7f, 0.1f);
+                        float w = Mathf.Max(Mathf.Lerp(1.8f, 1.1f, (float)s / (segs - 1)), f.cell * 0.75f);
+                        Box(f, noise, ob + Vector3.up * (oh * (s + 0.5f) / segs), new Vector3(w, oh / segs * 0.5f + 0.3f, w), yaw, 0.05f);
                     }
                     break;
                 }
@@ -253,6 +247,8 @@ namespace ProcWorlds
         static void Box(DensityField f, Noise noise, Vector3 center, Vector3 half, float yaw, float jitter)
         {
             float cs = Mathf.Cos(yaw), sn = Mathf.Sin(yaw);
+            float hm = f.cell * 0.6f; // plus fin qu'une cellule = fragments
+            half = new Vector3(Mathf.Max(half.x, hm), Mathf.Max(half.y, hm), Mathf.Max(half.z, hm));
             float ext = half.magnitude + 1f;
             ForBox(f, center - Vector3.one * ext, center + Vector3.one * ext, (p, i) =>
             {

@@ -190,6 +190,8 @@ namespace ProcWorlds
             EnsureSceneObjects();
             Atmosphere.Apply(t, sun, cam, skyMat);
             AmbientFX.BuildMotes(t, cam, created);
+            WaterFX.Setup(t, root, created);
+            WaterFX.BuildFloaters(t, Field, heights, WaterLevel, root, created, seed);
 
             LastStats = $"{t.displayName} · graine {seed} · {Field.nx}x{Field.ny}x{Field.nz} · {triCount / 1000}k tris · {placed} props · {blades / 1000}k brins · {sw.ElapsedMilliseconds} ms";
             Debug.Log($"[ProcWorlds] {t.displayName} (graine {seed}) : densité {msField} ms, maillage {msMesh - msField} ms, " +

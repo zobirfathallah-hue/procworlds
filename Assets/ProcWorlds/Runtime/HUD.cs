@@ -245,8 +245,18 @@ namespace ProcWorlds
             else GUI.Label(new Rect(16, H - 30, W * 0.45f, 22), "◀ glisser ici pour avancer", small);
 
             float s = 74f;
-            if (view.mode == ViewController.Mode.Marche)
+            if (view.mode == ViewController.Mode.Marche && view.IsSwimming)
             {
+                var up = Block(new Rect(W - s - 18, H - 2 * s - 26, s, s));
+                var dn = Block(new Rect(W - s - 18, H - s - 18, s, s));
+                bool u = Held(up), d = Held(dn);
+                GUI.Box(up, "Remonter", u ? btnOn : btn);
+                GUI.Box(dn, "Plonger", d ? btnOn : btn);
+                view.touchUpDown = (u ? 1f : 0f) - (d ? 1f : 0f);
+            }
+            else if (view.mode == ViewController.Mode.Marche)
+            {
+                view.touchUpDown = 0f;
                 var r = Block(new Rect(W - s - 18, H - s - 18, s, s));
                 GUI.Box(r, "Sauter", Held(r) ? btnOn : btn);
                 if (Held(r)) view.RequestJump();

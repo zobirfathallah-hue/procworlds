@@ -39,6 +39,24 @@ Shader "ProcWorlds/Water"
                 float _FoamWidth;
             CBUFFER_END
 
+            float _PW_WaveAmp;
+
+            // Même houle que WaterWaves.cs (la physique et le rendu restent synchronisés).
+            float Wave(float2 p, float t)
+            {
+                return _PW_WaveAmp * (0.55 * sin(p.x * 0.21 + p.y * 0.07 + t * 1.1)
+                                    + 0.30 * sin(-p.x * 0.09 + p.y * 0.27 + t * 1.6)
+                                    + 0.15 * sin(p.x * 0.45 - p.y * 0.38 + t * 2.3));
+            }
+            float2 WaveGrad(float2 p, float t)
+            {
+                float a = _PW_WaveAmp;
+                float c1 = cos(p.x * 0.21 + p.y * 0.07 + t * 1.1) * 0.55;
+                float c2 = cos(-p.x * 0.09 + p.y * 0.27 + t * 1.6) * 0.30;
+                float c3 = cos(p.x * 0.45 - p.y * 0.38 + t * 2.3) * 0.15;
+                return a * float2(c1 * 0.21 - c2 * 0.09 + c3 * 0.45, c1 * 0.07 + c2 * 0.27 - c3 * 0.38);
+            }
+
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings
             {
@@ -63,6 +81,7 @@ Shader "ProcWorlds/Water"
             {
                 Varyings o;
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+                o.positionWS.y += Wave(o.positionWS.xz, _Time.y);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.screenPos = ComputeScreenPos(o.positionCS);
                 o.fogFactor = ComputeFogFactor(o.positionCS.z);
@@ -80,7 +99,8 @@ Shader "ProcWorlds/Water"
                 float2 p = i.positionWS.xz;
                 float e = 0.15;
                 float h0 = Ripples(p, t), hx = Ripples(p + float2(e, 0), t), hz = Ripples(p + float2(0, e), t);
-                float3 n = normalize(float3((h0 - hx) * 2.2, 1.0, (h0 - hz) * 2.2));
+                float2 wg = WaveGrad(p, t);
+                float3 n = normalize(float3((h0 - hx) * 2.2 - wg.x * 3.0, 1.0, (h0 - hz) * 2.2 - wg.y * 3.0));
 
                 float d01 = saturate(depth / _DepthRange);
                 half4 col = lerp(_Shallow, _Deep, smoothstep(0.0, 1.0, d01));

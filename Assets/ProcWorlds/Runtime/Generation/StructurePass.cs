@@ -91,6 +91,7 @@ namespace ProcWorlds
         /// <summary>Union d'une capsule bruitée dans le champ (densité = r - distance au segment).</summary>
         public static void Capsule(DensityField f, Noise noise, Vector3 a, Vector3 b, float r, float jitter)
         {
+            r = Mathf.Max(r, f.cell * 0.75f); // en dessous d'une cellule, le maillage casse en fragments flottants
             float pad = r + jitter + f.cell;
             Vector3 min = Vector3.Min(a, b) - Vector3.one * pad;
             Vector3 max = Vector3.Max(a, b) + Vector3.one * pad;

@@ -210,6 +210,9 @@ namespace ProcWorlds
         public Color waterShallow = new Color(0.35f, 0.8f, 0.85f, 0.55f);
         public Color waterDeep = new Color(0.08f, 0.25f, 0.45f, 0.92f);
         public Color waterFoam = new Color(0.92f, 1f, 1f, 1f);
+        [Tooltip("Hauteur de la houle (m)")] public float waveHeight = 0.18f;
+        [Tooltip("Troncs et débris flottants (physique)")] public int floaters = 10;
+        public Color floaterTint = new Color(0.5f, 0.38f, 0.28f);
         [Header("Particules d'ambiance (lucioles, poussière, neige)")]
         public bool motes = true;
         public int moteCount = 350;
