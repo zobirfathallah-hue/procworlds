@@ -117,6 +117,8 @@ namespace ProcWorlds.EditorTools
             PlayerSettings.WebGL.decompressionFallback = false;
             PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.FullWithoutStacktrace;
             PlayerSettings.WebGL.dataCaching = true;
+            // Noms de fichiers = hash du contenu : un navigateur ne peut plus mélanger l'ancien framework.js et le nouveau .wasm.
+            PlayerSettings.WebGL.nameFilesAsHashes = true;
             if (Directory.Exists("Assets/WebGLTemplates/ProcWorlds")) PlayerSettings.WebGL.template = "PROJECT:ProcWorlds";
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, ManagedStrippingLevel.Low);
             PlayerSettings.runInBackground = true;
