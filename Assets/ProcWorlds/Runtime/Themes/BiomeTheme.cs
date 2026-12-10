@@ -93,6 +93,9 @@ namespace ProcWorlds
         [Range(0, 1)] public float islandAmount = 0.25f;
         public Vector2 islandBand = new Vector2(0.55f, 0.85f);
         public float islandFrequency = 0.02f;
+        [Header("Îles célestes dessinées (plateau, dessous rocheux, structure)")]
+        public int skyIslands = 0;
+        public IslandStructure islandStructure = IslandStructure.Ruins;
         [Header("Grottes spaghetti")]
         [Range(0, 0.2f)] public float spaghettiWidth = 0.06f;
         public float spaghettiFrequency = 0.02f;

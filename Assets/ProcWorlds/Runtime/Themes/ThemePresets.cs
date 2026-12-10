@@ -46,7 +46,7 @@ namespace ProcWorlds
             g.erosion.droplets = 45000;
             g.baseHeight = 10; g.heightScale = 28; g.frequency = 0.009f; g.ridgedMix = 0.25f;
             g.warpMeters = 30; g.overhangStrength = 4; g.wallHeight = 45; g.wallStart = 0.7f;
-            g.islandAmount = 0.3f; g.islandBand = new Vector2(0.55f, 0.85f);
+            g.islandAmount = 0f; g.islandBand = new Vector2(0.55f, 0.85f); g.skyIslands = 6; g.islandStructure = IslandStructure.Ruins;
             g.spaghettiWidth = 0.06f; g.caveFill = 0f;
             g.spires = 3; g.arches = 2; g.bridges = 1;
 
@@ -74,7 +74,6 @@ namespace ProcWorlds
             t.props.Add(new PropRule("Arbre bulle", PropKind.BlobTree, 1.4f, 9, 0.8f, 1.6f).Slope(25).Cluster(45, 0.5f).Foot(2).Caves(CaveFilter.Outside));
             t.props.Add(new PropRule("Rocher", PropKind.Rock, 3, 5, 0.6f, 1.4f).Slope(50).Align(0.7f).Sink(0.4f));
             t.props.Add(new PropRule("Herbe", PropKind.Grass, 30, 1.6f, 0.7f, 1.3f).Slope(30).Align(0.6f).Caves(CaveFilter.Outside).Decor());
-            t.props.Add(new PropRule("Roche flottante", PropKind.FloatingRock, 0, 20, 0.8f, 1.6f).Fixed(14).On(PropSurface.Air).Height(0.45f, 0.85f).Foot(5));
             t.props.Add(new PropRule("Cristal de grotte", PropKind.Crystal, 6, 4, 0.6f, 1.2f).Slope(60).Align(0.8f).Caves(CaveFilter.InCaves));
             t.props.Add(new PropRule("Stalactite", PropKind.Stalactite, 8, 3, 0.6f, 1.3f).On(PropSurface.Ceiling).Slope(45).Align(1f));
             var fo = t.foliage;
@@ -100,7 +99,7 @@ namespace ProcWorlds
             g.baseHeight = 6; g.heightScale = 36; g.frequency = 0.007f; g.ridgedMix = 0.1f;
             g.warpMeters = 40; g.terraceSteps = 6; g.terraceAmount = 0.85f;
             g.overhangStrength = 3; g.wallHeight = 55; g.wallStart = 0.68f;
-            g.islandAmount = 0f; g.spaghettiWidth = 0.05f; g.caveFill = 0f;
+            g.islandAmount = 0f; g.spaghettiWidth = 0.05f; g.caveFill = 0f; g.skyIslands = 3; g.islandStructure = IslandStructure.Arch;
             g.spires = 6; g.arches = 4; g.bridges = 2;
 
             var p = t.palette;
@@ -150,7 +149,7 @@ namespace ProcWorlds
             g.erosion.droplets = 40000;
             g.baseHeight = 8; g.heightScale = 45; g.frequency = 0.008f; g.ridgedMix = 0.6f;
             g.warpMeters = 25; g.overhangStrength = 5; g.wallHeight = 60; g.wallStart = 0.68f;
-            g.islandAmount = 0.15f; g.spaghettiWidth = 0.07f;
+            g.islandAmount = 0f; g.spaghettiWidth = 0.07f; g.skyIslands = 4; g.islandStructure = IslandStructure.IceSpires;
             g.caveFill = 0.5f; g.caveIterations = 5;
             g.spires = 4; g.arches = 1; g.bridges = 2;
 
@@ -180,7 +179,6 @@ namespace ProcWorlds
             t.props.Add(new PropRule("Cristal cryo", PropKind.Crystal, 0, 18, 1f, 1.8f).Fixed(10).Slope(40).Align(0.5f).Foot(2));
             t.props.Add(new PropRule("Cristal de grotte", PropKind.Crystal, 8, 4, 0.6f, 1.2f).Slope(60).Align(0.8f).Caves(CaveFilter.InCaves));
             t.props.Add(new PropRule("Stalactite de glace", PropKind.Stalactite, 10, 3, 0.6f, 1.5f).On(PropSurface.Ceiling).Slope(45).Align(1f));
-            t.props.Add(new PropRule("Roche flottante", PropKind.FloatingRock, 0, 22, 0.8f, 1.4f).Fixed(8).On(PropSurface.Air).Height(0.55f, 0.85f).Foot(5));
             var fo = t.foliage;
             fo.grassDensity = 4f; fo.grassCoverage = 0.25f; fo.grassHeight = new Vector2(0.25f, 0.6f);
             fo.grassBase = C("#47666e"); fo.grassTip = C("#d6ecef"); fo.wind = 0.8f;
@@ -202,7 +200,7 @@ namespace ProcWorlds
             g.baseHeight = 4; g.heightScale = 20; g.frequency = 0.012f; g.ridgedMix = 0.8f;
             g.warpMeters = 50; g.overhangStrength = 8; g.overhangFrequency = 0.04f;
             g.wallHeight = 30; g.wallStart = 0.75f;
-            g.islandAmount = 0.7f; g.islandBand = new Vector2(0.3f, 0.9f);
+            g.islandAmount = 0f; g.islandBand = new Vector2(0.45f, 0.88f); g.skyIslands = 9; g.islandStructure = IslandStructure.Obelisks;
             g.spaghettiWidth = 0.09f; g.caveFill = 0.45f;
             g.spires = 8; g.arches = 3; g.bridges = 4;
 
@@ -232,7 +230,6 @@ namespace ProcWorlds
             t.props.Add(new PropRule("Cristal de grotte", PropKind.Crystal, 8, 4, 0.6f, 1.2f).Slope(60).Align(0.8f).Caves(CaveFilter.InCaves));
             t.props.Add(new PropRule("Rocher", PropKind.Rock, 2, 6, 0.6f, 1.4f).Slope(55).Align(0.7f).Sink(0.4f));
             t.props.Add(new PropRule("Stalactite", PropKind.Stalactite, 10, 3, 0.6f, 1.5f).On(PropSurface.Ceiling).Slope(45).Align(1f));
-            t.props.Add(new PropRule("Fragment flottant", PropKind.FloatingRock, 0, 16, 0.6f, 1.4f).Fixed(30).On(PropSurface.Air).Height(0.3f, 0.95f).Foot(4));
             var fo = t.foliage;
             fo.grassDensity = 6f; fo.grassCoverage = 0.45f; fo.grassHeight = new Vector2(0.4f, 1.1f);
             fo.grassBase = C("#2c1450"); fo.grassTip = C("#d27cff"); fo.wind = 1.3f;
@@ -254,7 +251,7 @@ namespace ProcWorlds
             g.baseHeight = 8; g.heightScale = 30; g.frequency = 0.01f; g.ridgedMix = 0.3f;
             g.warpMeters = 35; g.terraceSteps = 3; g.terraceAmount = 0.3f;
             g.overhangStrength = 6; g.wallHeight = 50; g.wallStart = 0.7f;
-            g.islandAmount = 0.3f; g.spaghettiWidth = 0.08f; g.caveFill = 0.5f;
+            g.islandAmount = 0f; g.spaghettiWidth = 0.08f; g.caveFill = 0.5f; g.skyIslands = 5; g.islandStructure = IslandStructure.Mushroom;
             g.spires = 2; g.arches = 2; g.bridges = 3;
 
             var p = t.palette;
@@ -283,7 +280,6 @@ namespace ProcWorlds
             t.props.Add(new PropRule("Rocher", PropKind.Rock, 2, 6, 0.6f, 1.4f).Slope(55).Align(0.7f).Sink(0.4f));
             t.props.Add(new PropRule("Cristal de grotte", PropKind.Crystal, 6, 4, 0.6f, 1.2f).Slope(60).Align(0.8f).Caves(CaveFilter.InCaves));
             t.props.Add(new PropRule("Stalactite", PropKind.Stalactite, 8, 3, 0.6f, 1.3f).On(PropSurface.Ceiling).Slope(45).Align(1f));
-            t.props.Add(new PropRule("Roche flottante", PropKind.FloatingRock, 0, 20, 0.8f, 1.4f).Fixed(8).On(PropSurface.Air).Height(0.5f, 0.85f).Foot(5));
             var fo = t.foliage;
             fo.grassDensity = 7f; fo.grassCoverage = 0.6f; fo.grassHeight = new Vector2(0.4f, 1f);
             fo.grassBase = C("#1d4a46"); fo.grassTip = C("#86f2c8"); fo.wind = 0.9f;

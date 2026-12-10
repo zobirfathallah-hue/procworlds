@@ -142,6 +142,7 @@ namespace ProcWorlds
             CavePass.Spaghetti(Field, t.terrain, noise);
             CavePass.Cellular(Field, t.terrain, heights, seed);
             StructurePass.Build(Field, t.terrain, noise, heights, seed);
+            SkyIslandPass.Build(Field, t.terrain, noise, heights, seed);
             if (smoothing > 0) for (int k = 0; k < smoothingPasses; k++) Field.Smooth(smoothing);
             Field.CloseBorders();
             long msField = sw.ElapsedMilliseconds;
@@ -209,6 +210,8 @@ namespace ProcWorlds
                 float score = new Vector2(s.pos.x, s.pos.z).sqrMagnitude;
                 // éviter les sommets d'aiguilles : il faut de l'espace libre au-dessus
                 if (Field.SampleWorld(s.pos + Vector3.up * 6f) > 0) continue;
+                // pas sur une île céleste : rester au niveau du relief
+                if (s.pos.y > GroundHeight(s.pos) + 4f) continue;
                 if (score < bestScore) { bestScore = score; best = s.pos; }
             }
             return best + Vector3.up * 1.2f;
